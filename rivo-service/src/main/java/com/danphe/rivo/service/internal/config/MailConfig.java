@@ -19,30 +19,25 @@ public class MailConfig {
   @Bean
   public JavaMailSender javaMailSender() {
     JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+    int port = appConfig.getEmailPort();
+    boolean implicitTls = port == 465;
+    boolean startTls = !implicitTls && appConfig.isEmailUseTls();
     mailSender.setHost(appConfig.getEmailHost());
-    mailSender.setPort(appConfig.getEmailPort());
+    mailSender.setPort(port);
     mailSender.setUsername(appConfig.getEmailUsername());
     mailSender.setPassword(appConfig.getEmailPassword());
     mailSender.setDefaultEncoding("UTF-8");
 
     Properties props = mailSender.getJavaMailProperties();
     props.put("mail.transport.protocol", "smtp");
-    props.put("mail.smtp.auth", appConfig.isEmailAuth() ? "true" : "false");
-
-    if (appConfig.getEmailPort() == 465) {
-      props.put("mail.smtp.ssl.enable", "true");
-      props.put("mail.smtp.socketFactory.port", "465");
-      props.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
-    } else {
-      props.put("mail.smtp.starttls.enable", appConfig.isEmailUseTls() ? "true" : "false");
-      props.put("mail.smtp.starttls.required", "true");
-    }
-
-    props.put("mail.smtp.ssl.trust", "*");
+    props.setProperty("mail.smtp.auth", Boolean.toString(appConfig.isEmailAuth()));
+    props.setProperty("mail.smtp.ssl.enable", Boolean.toString(implicitTls));
+    props.setProperty("mail.smtp.starttls.enable", Boolean.toString(startTls));
+    props.setProperty("mail.smtp.starttls.required", Boolean.toString(startTls));
+    props.setProperty("mail.smtp.ssl.checkserveridentity", "true");
     props.put("mail.smtp.connectiontimeout", "10000");
     props.put("mail.smtp.timeout", "10000");
     props.put("mail.smtp.writetimeout", "10000");
-    props.put("mail.debug", "true");
     return mailSender;
   }
 }

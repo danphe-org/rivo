@@ -4,10 +4,13 @@ import com.danphe.rivo.common.config.AppConfig;
 import com.danphe.rivo.common.library.base.exception.AppException;
 import com.danphe.rivo.common.otp.OtpPurpose;
 import com.danphe.rivo.service.api.OtpSender;
+import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import java.io.UnsupportedEncodingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -17,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class EmailOtpSender implements OtpSender {
 
   private static final Logger log = LoggerFactory.getLogger(EmailOtpSender.class);
+  private static final String DISPATCH_ERROR = "Unable to send verification email. Please try again.";
 
   private final AppConfig appConfig;
   private final JavaMailSender mailSender;
@@ -34,9 +38,12 @@ public class EmailOtpSender implements OtpSender {
   @Override
   public void sendOtp(String identifier, String plainOtp, OtpPurpose purpose) {
     if (!appConfig.isEmailConfigured()) {
-      log.warn("Email host is not configured (host='{}'), falling back to logging sender", appConfig.getEmailHost());
-      loggingOtpSender.sendOtp(identifier, plainOtp, purpose);
-      return;
+      if (appConfig.isDevelopment()) {
+        loggingOtpSender.sendOtp(identifier, plainOtp, purpose);
+        return;
+      }
+      log.error("Cannot send OTP email because the SMTP host is missing");
+      throw new AppException(DISPATCH_ERROR);
     }
 
     try {
@@ -48,9 +55,9 @@ public class EmailOtpSender implements OtpSender {
       helper.setText(buildHtmlEmail(plainOtp), true);
       mailSender.send(message);
       log.info("OTP verification email sent to {}", identifier);
-    } catch (Exception e) {
+    } catch (MailException | MessagingException | UnsupportedEncodingException e) {
       log.error("Failed to send OTP email to {}: {}", identifier, e.getMessage(), e);
-      throw new AppException("Failed to dispatch verification email: " + e.getMessage());
+      throw new AppException(DISPATCH_ERROR);
     }
   }
 

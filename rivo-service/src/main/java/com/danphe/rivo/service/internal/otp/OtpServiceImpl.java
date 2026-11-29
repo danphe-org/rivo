@@ -11,6 +11,7 @@ import com.danphe.rivo.service.internal.otp.usecase.OtpVerifyCommand;
 import com.danphe.rivo.service.internal.otp.usecase.OtpVerifyUseCase;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service("otpService")
 public class OtpServiceImpl implements OtpService {
@@ -29,6 +30,7 @@ public class OtpServiceImpl implements OtpService {
   }
 
   @Override
+  @Transactional
   public void sendOtp(String identifier, OtpPurpose purpose) {
     OtpGenerateUseCase useCase = new OtpGenerateUseCase(repository, passwordEncoder, otpSender);
     useCase.execute(new OtpGenerateCommand(identifier, purpose));
@@ -41,6 +43,7 @@ public class OtpServiceImpl implements OtpService {
   }
 
   @Override
+  @Transactional
   public void resendOtp(String identifier, OtpPurpose purpose) {
     OtpResendUseCase useCase = new OtpResendUseCase(repository, passwordEncoder, otpSender);
     useCase.execute(new OtpGenerateCommand(identifier, purpose));

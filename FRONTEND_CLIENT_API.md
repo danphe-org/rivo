@@ -216,8 +216,10 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
   ```
 - **Verification Workflow**:
   - Automatically creates client account with `verified: false`.
-  - Generates a 6-digit numeric OTP and dispatches it to the client's email (logged in development mode).
+  - Generates a 6-digit numeric OTP and dispatches it to the client's email. In development, the server logs the OTP if no SMTP host is configured.
+  - If dispatch fails, the server rolls back the account and OTP so registration can be retried.
   - No auth cookies are set at this stage. Account must be confirmed via `POST /api/client/auth/verify-otp`.
+- **Dispatch failure**: `400 Bad Request` (`{"code": "400", "message": "Unable to send verification email. Please try again."}`).
 - **Response**: `200 OK` (`UserResponse` without tokens, `verified: false`).
   ```json
   {
@@ -320,9 +322,10 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
   ```
 - **Cooldown & Throttling**:
   - Enforces a 60-second cooldown period between resend attempts.
-  - Invalidates any previous unconsumed OTPs for the user upon generation of the new OTP.
+  - Replaces any previous unconsumed OTPs after dispatch succeeds. If dispatch fails, the previous OTP and cooldown are preserved.
 - **Errors**:
   - `400 Bad Request`: Cooldown still active (`{"code": "400", "message": "Please wait 45 seconds before requesting a new OTP."}`) or account already verified (`{"code": "400", "message": "Account is already verified"}`).
+  - `400 Bad Request`: Email dispatch failed (`{"code": "400", "message": "Unable to send verification email. Please try again."}`).
   - `404 Not Found`: User not found with email.
 - **Response**: `200 OK`
   ```json

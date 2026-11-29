@@ -86,8 +86,7 @@ public class AuthController {
 
   @PostMapping("/register")
   public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
-    UserDomain created = userService.register(request.toDomain());
-    otpService.sendOtp(created.getEmail(), OtpPurpose.REGISTRATION);
+    UserDomain created = clientUserService.registerWithVerification(request.toDomain());
     return RestResponse.ok(UserResponse.from(created));
   }
 
