@@ -1,13 +1,11 @@
 package com.danphe.rivo.web.system.masterdataitem;
 
 import com.danphe.rivo.common.masterdataitem.MasterDataItemDomain;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record MasterDataItemCreateDto(
     @NotBlank(message = "Master data ID is required")
-    @JsonProperty("master_data_id")
     String masterDataId,
 
     @NotBlank(message = "Title is required")

@@ -33,6 +33,17 @@ Every JSON response from the System Portal backend is wrapped in the standard `R
 - `time`: Server ISO-8601 timestamp string.
 
 ### Global Error Format
+
+JSON request and response fields use camelCase. Unknown request fields, including snake_case names, return HTTP 400. For example, use `requestType` and `playersNeeded`.
+
+```json
+{
+  "code": "400",
+  "message": "Invalid JSON body. Use the documented camelCase field names.",
+  "time": "2026-11-27T09:00:00"
+}
+```
+
 When an exception occurs (e.g. 400, 401, 403, 404, 500), the response body is formatted consistently:
 
 ```json
@@ -83,7 +94,7 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
   "pageNumber": 1,
   "pageSize": 10,
   "searchParameter": "keyword to search",
-  "sortField": "created_on",
+  "sortField": "createdOn",
   "sortOrder": "DESC",
   "active": true
 }
@@ -175,19 +186,19 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
       "roles": [
         {
           "id": "f1234567-89ab-cdef-0123-456789abcdef",
-          "user_id": "e8334460-aefb-4171-872f-5ea3b1187c32",
+          "userId": "e8334460-aefb-4171-872f-5ea3b1187c32",
           "role": "SYSTEM_USER",
-          "created_on": "2026-10-26T14:50:00Z",
-          "modified_on": "2026-10-26T14:50:00Z",
+          "createdOn": "2026-10-26T14:50:00Z",
+          "modifiedOn": "2026-10-26T14:50:00Z",
           "active": true,
           "deleted": false
         }
       ],
-      "access_token": "<jwt-token>",
-      "refresh_token": "<jwt-token>",
-      "token_type": "Bearer",
-      "created_on": "2026-10-26T14:50:00Z",
-      "modified_on": "2026-10-26T14:50:00Z",
+      "accessToken": "<jwt-token>",
+      "refreshToken": "<jwt-token>",
+      "tokenType": "Bearer",
+      "createdOn": "2026-10-26T14:50:00Z",
+      "modifiedOn": "2026-10-26T14:50:00Z",
       "active": true,
       "deleted": false
     },
@@ -202,7 +213,7 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
 - **Request Body (Optional if cookie present)**:
   ```json
   {
-    "refresh_token": "<jwt-refresh-token>"
+    "refreshToken": "<jwt-refresh-token>"
   }
   ```
 - **Cookies Updated**: `access_token`, `refresh_token`
@@ -212,9 +223,9 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
     "code": "0",
     "message": "Success",
     "data": {
-      "access_token": "<new-jwt-access-token>",
-      "refresh_token": "<new-jwt-refresh-token>",
-      "token_type": "Bearer"
+      "accessToken": "<new-jwt-access-token>",
+      "refreshToken": "<new-jwt-refresh-token>",
+      "tokenType": "Bearer"
     },
     "time": "2026-10-30T18:00:00.123456"
   }
@@ -263,18 +274,18 @@ Administrative management of system, staff, merchant, and client accounts.
   ```
 - **Response**: `200 OK` (`UserResponse`)
 
-### 4.2 Get User by ID (`GET /api/system/users/{user_id}`)
+### 4.2 Get User by ID (`GET /api/system/users/{userId}`)
 - **Authority / Permission**: Authenticated Admin (🔒 **ROLE_RESTRICTED**: `SYSTEM_USER`, `ADMIN`, `STAFF`)
 - **Method**: `GET`
-- **Path**: `/api/system/users/{user_id}`
-- **Path Parameters**: `user_id` (UUID string)
+- **Path**: `/api/system/users/{userId}`
+- **Path Parameters**: `userId` (UUID string)
 - **Response**: `200 OK` (`UserResponse`)
 
-### 4.3 Update User (`PUT /api/system/users/{user_id}`)
+### 4.3 Update User (`PUT /api/system/users/{userId}`)
 - **Authority / Permission**: Authenticated Admin (🔒 **ROLE_RESTRICTED**: `SYSTEM_USER`, `ADMIN`)
 - **Method**: `PUT`
-- **Path**: `/api/system/users/{user_id}`
-- **Path Parameters**: `user_id` (UUID string)
+- **Path**: `/api/system/users/{userId}`
+- **Path Parameters**: `userId` (UUID string)
 - **Request Body (`UserUpdateDto`)**:
   ```json
   {
@@ -287,11 +298,11 @@ Administrative management of system, staff, merchant, and client accounts.
   ```
 - **Response**: `200 OK` (`UserResponse`)
 
-### 4.4 Delete User (`DELETE /api/system/users/{user_id}`)
+### 4.4 Delete User (`DELETE /api/system/users/{userId}`)
 - **Authority / Permission**: Authenticated Admin (🔒 **ROLE_RESTRICTED**: `SYSTEM_USER`, `ADMIN`)
 - **Method**: `DELETE`
-- **Path**: `/api/system/users/{user_id}`
-- **Path Parameters**: `user_id` (UUID string)
+- **Path**: `/api/system/users/{userId}`
+- **Path Parameters**: `userId` (UUID string)
 - **Response**: `200 OK`
   ```json
   {
@@ -313,7 +324,7 @@ Administrative management of system, staff, merchant, and client accounts.
     "pageSize": 10,
     "searchParameter": "Jane",
     "role": "USER",
-    "sortField": "created_on",
+    "sortField": "createdOn",
     "sortOrder": "DESC",
     "active": true
   }
@@ -356,10 +367,10 @@ Configuration categories for application lookups (e.g. `GAME`, `CATEGORY`, `POSI
       "id": "c1f7a61d-8692-426b-80a9-19601d3cb863",
       "title": "Futsal",
       "code": "GAME",
-      "created_on": "2026-10-30T16:15:00",
-      "modified_on": "2026-10-30T16:15:00",
-      "created_by": "e8334460-aefb-4171-872f-5ea3b1187c32",
-      "modified_by": "e8334460-aefb-4171-872f-5ea3b1187c32",
+      "createdOn": "2026-10-30T16:15:00",
+      "modifiedOn": "2026-10-30T16:15:00",
+      "createdBy": "e8334460-aefb-4171-872f-5ea3b1187c32",
+      "modifiedBy": "e8334460-aefb-4171-872f-5ea3b1187c32",
       "active": true,
       "deleted": false
     },
@@ -390,8 +401,8 @@ Configuration categories for application lookups (e.g. `GAME`, `CATEGORY`, `POSI
         "id": "c1f7a61d-8692-426b-80a9-19601d3cb863",
         "title": "Basketball",
         "code": "GAME",
-        "created_on": "2026-10-30T16:15:00",
-        "modified_on": "2026-10-30T16:15:00",
+        "createdOn": "2026-10-30T16:15:00",
+        "modifiedOn": "2026-10-30T16:15:00",
         "active": true,
         "deleted": false
       },
@@ -399,8 +410,8 @@ Configuration categories for application lookups (e.g. `GAME`, `CATEGORY`, `POSI
         "id": "d2e8b72e-9703-537c-91ba-20712e4dc974",
         "title": "Futsal",
         "code": "GAME",
-        "created_on": "2026-10-30T16:16:00",
-        "modified_on": "2026-10-30T16:16:00",
+        "createdOn": "2026-10-30T16:16:00",
+        "modifiedOn": "2026-10-30T16:16:00",
         "active": true,
         "deleted": false
       }
@@ -453,7 +464,7 @@ Configuration categories for application lookups (e.g. `GAME`, `CATEGORY`, `POSI
     "searchParameter": "Futsal",
     "title": "Futsal",
     "code": "GAME",
-    "sortField": "created_on",
+    "sortField": "createdOn",
     "sortOrder": "DESC",
     "active": true
   }
@@ -473,14 +484,14 @@ Hierarchical child items belonging to a parent Master Data category (e.g. specif
 - **Request Body (`MasterDataItemCreateDto`)**:
   ```json
   {
-    "master_data_id": "c1f7a61d-8692-426b-80a9-19601d3cb863",
+    "masterDataId": "c1f7a61d-8692-426b-80a9-19601d3cb863",
     "title": "PUBG Mobile",
     "code": "PUBG",
     "description": "Battle Royale game category item"
   }
   ```
 - **Fields & Validations (`MasterDataItemCreateDto`)**:
-  - `master_data_id`: string (UUID), **required**, `@NotBlank`
+  - `masterDataId`: string (UUID), **required**, `@NotBlank`
   - `title`: string, **required**, `@NotBlank`, `@Size(max = 255)`
   - `code`: string, optional, `@Size(max = 100)`
   - `description`: string, optional
@@ -491,14 +502,14 @@ Hierarchical child items belonging to a parent Master Data category (e.g. specif
     "message": "Success",
     "data": {
       "id": "d2f8b72e-9703-537c-91ba-20712e4dc974",
-      "master_data_id": "c1f7a61d-8692-426b-80a9-19601d3cb863",
+      "masterDataId": "c1f7a61d-8692-426b-80a9-19601d3cb863",
       "title": "PUBG Mobile",
       "code": "PUBG",
       "description": "Battle Royale game category item",
-      "created_on": "2026-10-30T20:25:00",
-      "modified_on": "2026-10-30T20:25:00",
-      "created_by": "e8334460-aefb-4171-872f-5ea3b1187c32",
-      "modified_by": "e8334460-aefb-4171-872f-5ea3b1187c32",
+      "createdOn": "2026-10-30T20:25:00",
+      "modifiedOn": "2026-10-30T20:25:00",
+      "createdBy": "e8334460-aefb-4171-872f-5ea3b1187c32",
+      "modifiedBy": "e8334460-aefb-4171-872f-5ea3b1187c32",
       "active": true,
       "deleted": false
     },
@@ -528,7 +539,7 @@ Hierarchical child items belonging to a parent Master Data category (e.g. specif
 - **Request Body (`MasterDataItemUpdateDto`)**:
   ```json
   {
-    "master_data_id": "c1f7a61d-8692-426b-80a9-19601d3cb863",
+    "masterDataId": "c1f7a61d-8692-426b-80a9-19601d3cb863",
     "title": "eFootball 2026",
     "code": "EFOOTBALL",
     "description": "Updated sports simulation game"
@@ -563,7 +574,7 @@ Hierarchical child items belonging to a parent Master Data category (e.g. specif
     "masterDataId": "c1f7a61d-8692-426b-80a9-19601d3cb863",
     "title": "PUBG",
     "code": "PUBG",
-    "sortField": "created_on",
+    "sortField": "createdOn",
     "sortOrder": "DESC",
     "active": true
   }
@@ -584,24 +595,33 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
   ```json
   {
     "game": "Futsal",
-    "request_type": "TEAMMATE",
+    "requestType": "TEAMMATE",
     "category": "5v5 Tournament",
     "message": "Official administrative tournament teammate request",
     "time": "2026-10-30T19:00:00",
     "location": "Dillibazar Futsal Arena, Kathmandu",
-    "players_needed": 3,
+    "playersNeeded": 3,
     "urgent": true
   }
   ```
 - **Fields & Validations (`MatchRequestCreateDto`)**:
   - `game`: string, **required**, `@NotBlank`, `@Size(max = 100)`
-  - `request_type`: string, **required**, `@NotNull`, `@Pattern("OPPONENT|TEAMMATE")`
+  - `requestType`: string, **required**, `@NotNull`, `@Pattern("OPPONENT|TEAMMATE")`
   - `category`: string, optional, `@Size(max = 100)`
   - `message`: string, optional, `@Size(max = 2000)`
-  - `time`: string (ISO-8601 date-time), optional
+  - `time`: string (ISO 8601 local date-time). Required for `OPPONENT` and must be at least six hours ahead of the server's current local time. Optional for `TEAMMATE`.
   - `location`: string, optional, `@Size(max = 255)`
-  - `players_needed`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
+  - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
   - `urgent`: boolean, optional
+- **Validation error (`HTTP 400 Bad Request`)** for an `OPPONENT` challenge with a missing `time` or less than six hours of lead time:
+  ```json
+  {
+    "code": "400",
+    "message": "Opponent challenges must be scheduled at least 6 hours in advance",
+    "data": null,
+    "time": "2026-11-24T10:30:00.123456"
+  }
+  ```
 - **Response**: `200 OK` (`MatchRequestResponseDto`)
   ```json
   {
@@ -609,20 +629,20 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
     "message": "Success",
     "data": {
       "id": "e8334460-aefb-4171-872f-5ea3b1187c32",
-      "requested_by": "e8334460-aefb-4171-872f-5ea3b1187c32",
-      "request_type": "TEAMMATE",
+      "requestedBy": "e8334460-aefb-4171-872f-5ea3b1187c32",
+      "requestType": "TEAMMATE",
       "status": "OPEN",
       "game": "Futsal",
       "category": "5v5 Tournament",
       "message": "Official administrative tournament teammate request",
       "time": "2026-10-30T19:00:00",
       "location": "Dillibazar Futsal Arena, Kathmandu",
-      "players_needed": 3,
+      "playersNeeded": 3,
       "urgent": true,
-      "created_on": "2026-10-30T14:40:00",
-      "modified_on": "2026-10-30T14:40:00",
-      "created_by": "e8334460-aefb-4171-872f-5ea3b1187c32",
-      "modified_by": "e8334460-aefb-4171-872f-5ea3b1187c32",
+      "createdOn": "2026-10-30T14:40:00",
+      "modifiedOn": "2026-10-30T14:40:00",
+      "createdBy": "e8334460-aefb-4171-872f-5ea3b1187c32",
+      "modifiedBy": "e8334460-aefb-4171-872f-5ea3b1187c32",
       "active": true,
       "deleted": false
     },
@@ -647,26 +667,27 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
   ```json
   {
     "game": "Futsal",
-    "request_type": "TEAMMATE",
+    "requestType": "TEAMMATE",
     "status": "MATCHED",
     "category": "5v5 Tournament",
     "message": "Updated match notes and status",
     "time": "2026-10-30T20:00:00",
     "location": "Dillibazar Futsal Arena, Kathmandu",
-    "players_needed": 2,
+    "playersNeeded": 2,
     "urgent": false
   }
   ```
 - **Fields & Validations (`MatchRequestUpdateDto`)**:
   - `game`: string, optional, `@Size(max = 100)`
-  - `request_type`: string, optional, `@Pattern("OPPONENT|TEAMMATE")`
+  - `requestType`: string, optional, `@Pattern("OPPONENT|TEAMMATE")`
   - `status`: string, optional, `@Pattern("OPEN|MATCHED|FILLED|CANCELLED|COMPLETED")`
   - `category`: string, optional, `@Size(max = 100)`
   - `message`: string, optional, `@Size(max = 2000)`
-  - `time`: string (ISO-8601 date-time), optional
+  - `time`: string (ISO 8601 local date-time), optional. When rescheduling an `OPPONENT` challenge or switching a request to `OPPONENT`, the resulting time must be at least six hours ahead of the server's current local time. The API returns the same HTTP 400 error as creation if that requirement fails.
   - `location`: string, optional, `@Size(max = 255)`
-  - `players_needed`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
+  - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
   - `urgent`: boolean, optional
+- **Opponent status validation** — Accepting a challenge response is how an opponent request moves to `MATCHED`. A confirmed opponent request cannot be reopened or change type. This update returns HTTP 400 for those invalid transitions.
 - **Response**: `200 OK` (`MatchRequestResponseDto`)
 
 ### 7.4 Delete Match Request by ID (`DELETE /api/system/match-requests/{id}`)
@@ -694,13 +715,13 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
   {
     "pageNumber": 1,
     "pageSize": 10,
-    "sortField": "created_on",
+    "sortField": "createdOn",
     "sortOrder": "DESC",
     "game": "Futsal",
     "requestType": "TEAMMATE",
     "status": "OPEN",
     "location": "Kathmandu",
-    "players_needed": 3,
+    "playersNeeded": 3,
     "urgent": true,
     "requestedBy": "optional-user-id",
     "upcomingOnly": false,
@@ -710,13 +731,13 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
 - **Fields & Validations (`MatchRequestFilter`)**:
   - `pageNumber`: integer, page number (1-indexed, default 1)
   - `pageSize`: integer, page size limit (default 10)
-  - `sortField`: string, sort column (`created_on`, `time`, `game`, `category`, `location`, `players_needed`, `status`, `request_type`, `urgent`)
+  - `sortField`: string, sort column (`createdOn`, `time`, `game`, `category`, `location`, `playersNeeded`, `status`, `requestType`, `urgent`)
   - `sortOrder`: string (`ASC` or `DESC`)
   - `game`: string, optional partial match
   - `requestType`: string, optional (`OPPONENT` or `TEAMMATE`)
   - `status`: string, optional (`OPEN`, `MATCHED`, `FILLED`, `CANCELLED`, `COMPLETED`)
   - `location`: string, optional partial match
-  - `players_needed`: integer, optional filter for player count
+  - `playersNeeded`: integer, optional filter for player count
   - `urgent`: boolean, optional
   - `requestedBy`: string (UUID), optional user filter
   - `timeFrom`: string (ISO-8601 date-time), optional
@@ -737,16 +758,16 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
       "data": [
         {
           "id": "e8334460-aefb-4171-872f-5ea3b1187c32",
-          "requested_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-          "request_type": "OPPONENT",
+          "requestedBy": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "requestType": "OPPONENT",
           "status": "OPEN",
           "game": "Futsal",
           "category": "5v5 Tournament",
           "message": "Tournament match request",
           "time": "2026-10-30T19:00:00",
           "urgent": true,
-          "created_on": "2026-10-30T14:40:00",
-          "modified_on": "2026-10-30T14:40:00",
+          "createdOn": "2026-10-30T14:40:00",
+          "modifiedOn": "2026-10-30T14:40:00",
           "active": true,
           "deleted": false
         }
@@ -777,21 +798,21 @@ Administrative reference endpoints for predefined categories.
         "name": "E-Sports",
         "slug": "e-sports",
         "description": "Electronic sports and competitive video gaming",
-        "master_data_code": "ESPORTS_GAMES"
+        "masterDataCode": "ESPORTS_GAMES"
       },
       {
         "code": "SPORTS",
         "name": "Sports",
         "slug": "sports",
         "description": "Physical outdoor and indoor sports",
-        "master_data_code": "SPORTS_GAMES"
+        "masterDataCode": "SPORTS_GAMES"
       },
       {
         "code": "TRAVEL",
         "name": "Travel",
         "slug": "travel",
         "description": "Travel, outdoor adventures, and tours",
-        "master_data_code": "TRAVEL_ACTIVITIES"
+        "masterDataCode": "TRAVEL_ACTIVITIES"
       }
     ],
     "time": "2026-11-07T10:55:00.123456"
@@ -813,7 +834,7 @@ Administrative reference endpoints for predefined categories.
       "name": "E-Sports",
       "slug": "e-sports",
       "description": "Electronic sports and competitive video gaming",
-      "master_data_code": "ESPORTS_GAMES"
+      "masterDataCode": "ESPORTS_GAMES"
     },
     "time": "2026-11-07T10:55:00.123456"
   }

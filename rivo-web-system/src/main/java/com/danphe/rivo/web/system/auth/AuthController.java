@@ -3,6 +3,7 @@ package com.danphe.rivo.web.system.auth;
 import com.danphe.rivo.common.library.base.exception.ForbiddenException;
 import com.danphe.rivo.common.library.base.exception.UnauthorizedException;
 import com.danphe.rivo.common.library.base.rest.RestResponse;
+import com.danphe.rivo.common.user.RefreshTokenRequest;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.service.api.UserService;
 import com.danphe.rivo.web.system.security.JwtTokenProvider;
@@ -75,13 +76,10 @@ public class AuthController {
 
   @PostMapping("/refresh")
   public ResponseEntity<?> refresh(
-      @RequestBody(required = false) Map<String, String> body,
+      @RequestBody(required = false) RefreshTokenRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
-    String refreshToken = null;
-    if (body != null && body.containsKey("refresh_token")) {
-      refreshToken = body.get("refresh_token");
-    }
+    String refreshToken = body == null ? null : body.refreshToken();
     if (refreshToken == null || refreshToken.isBlank()) {
       refreshToken = extractCookie(request, JwtTokenProvider.REFRESH_TOKEN_COOKIE)
           .orElseThrow(() -> new UnauthorizedException("Refresh token missing"));
@@ -99,9 +97,9 @@ public class AuthController {
     response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.refreshTokenCookie(newRefresh).toString());
 
     return RestResponse.ok(Map.of(
-        "access_token", newAccess,
-        "refresh_token", newRefresh,
-        "token_type", "Bearer"
+        "accessToken", newAccess,
+        "refreshToken", newRefresh,
+        "tokenType", "Bearer"
     ));
   }
 

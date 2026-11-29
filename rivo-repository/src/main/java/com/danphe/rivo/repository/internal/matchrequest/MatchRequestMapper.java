@@ -16,6 +16,10 @@ public interface MatchRequestMapper {
 
   MatchRequestEntity findById(@Param("id") String id);
 
+  MatchRequestEntity findByIdForUpdate(@Param("id") String id);
+
+  void markMatched(@Param("id") String id, @Param("actorId") String actorId);
+
   List<MatchRequestEntity> findAll(@Param("filter") MatchRequestFilter filter);
 
   List<MatchRequestEntity> findAllWithoutPagination(@Param("filter") MatchRequestFilter filter);

@@ -19,7 +19,7 @@ public class MasterDataFilter extends AbstractFilter {
     return switch (sortField.toLowerCase()) {
       case "title" -> "title";
       case "code" -> "code";
-      case "last_modified_on", "lastmodifiedon" -> "last_modified_on";
+      case "modifiedon", "lastmodifiedon" -> "last_modified_on";
       case "active" -> "active";
       default -> "created_on";
     };

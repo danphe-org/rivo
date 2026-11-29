@@ -2,7 +2,6 @@ package com.danphe.rivo.web.client.matchrequest;
 
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.fasterxml.jackson.annotation.JsonAlias;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -19,7 +18,6 @@ public record MatchRequestCreateDto(
     @NotNull(message = "Request type is required")
     @NotBlank(message = "Request type cannot be blank")
     @Pattern(regexp = "(?i)^(OPPONENT|TEAMMATE)$", message = "Request type must be either OPPONENT or TEAMMATE")
-    @JsonProperty("request_type")
     String requestType,
 
     @Size(max = 100, message = "Category cannot exceed 100 characters")
@@ -35,8 +33,7 @@ public record MatchRequestCreateDto(
 
     @Min(value = 1, message = "Players needed must be at least 1")
     @Max(value = 100, message = "Players needed cannot exceed 100")
-    @JsonProperty("players_needed")
-    @JsonAlias({"players_needed", "playersNeeded", "player_count", "players_count", "playersCount", "numberOfPlayers", "number_of_players"})
+    @JsonAlias({"playersCount", "numberOfPlayers"})
     Integer playersNeeded,
 
     Boolean urgent

@@ -2,7 +2,6 @@ package com.danphe.rivo.web.system.user;
 
 import com.danphe.rivo.common.user.UserDomain;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -15,19 +14,12 @@ public record UserResponse(
     String phone,
     String role,
     List<UserRoleResponse> roles,
-    @JsonProperty("access_token")
     String accessToken,
-    @JsonProperty("refresh_token")
     String refreshToken,
-    @JsonProperty("token_type")
     String tokenType,
-    @JsonProperty("created_on")
     LocalDateTime createdOn,
-    @JsonProperty("modified_on")
     LocalDateTime modifiedOn,
-    @JsonProperty("created_by")
     String createdBy,
-    @JsonProperty("modified_by")
     String modifiedBy,
     boolean active,
     boolean deleted

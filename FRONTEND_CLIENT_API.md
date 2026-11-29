@@ -33,6 +33,17 @@ Every JSON response from the Client Portal backend is wrapped in the standard `R
 - `time`: Server ISO-8601 timestamp string.
 
 ### Global Error Format
+
+JSON request and response fields use camelCase. Unknown request fields, including snake_case names, return HTTP 400. For example, use `requestType` and `playersNeeded`.
+
+```json
+{
+  "code": "400",
+  "message": "Invalid JSON body. Use the documented camelCase field names.",
+  "time": "2026-11-27T09:00:00"
+}
+```
+
 When an exception occurs (e.g. 400, 401, 403, 404, 500), the response body is formatted consistently:
 
 ```json
@@ -83,7 +94,7 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
   "pageNumber": 1,
   "pageSize": 10,
   "searchParameter": "keyword to search",
-  "sortField": "created_on",
+  "sortField": "createdOn",
   "sortOrder": "DESC",
   "active": true
 }
@@ -169,20 +180,20 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
       "roles": [
         {
           "id": "c1234567-89ab-cdef-0123-456789abcdef",
-          "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "userId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
           "role": "CLIENT",
-          "created_on": "2026-10-26T14:50:00Z",
-          "modified_on": "2026-10-26T14:50:00Z",
+          "createdOn": "2026-10-26T14:50:00Z",
+          "modifiedOn": "2026-10-26T14:50:00Z",
           "active": true,
           "deleted": false
         }
       ],
       "verified": true,
-      "access_token": "<jwt-token>",
-      "refresh_token": "<jwt-token>",
-      "token_type": "Bearer",
-      "created_on": "2026-10-26T14:50:00Z",
-      "modified_on": "2026-10-26T14:50:00Z",
+      "accessToken": "<jwt-token>",
+      "refreshToken": "<jwt-token>",
+      "tokenType": "Bearer",
+      "createdOn": "2026-10-26T14:50:00Z",
+      "modifiedOn": "2026-10-26T14:50:00Z",
       "active": true,
       "deleted": false
     },
@@ -221,17 +232,17 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
       "roles": [
         {
           "id": "c1234567-89ab-cdef-0123-456789abcdef",
-          "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "userId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
           "role": "CLIENT",
-          "created_on": "2026-10-31T08:00:00Z",
-          "modified_on": "2026-10-31T08:00:00Z",
+          "createdOn": "2026-10-31T08:00:00Z",
+          "modifiedOn": "2026-10-31T08:00:00Z",
           "active": true,
           "deleted": false
         }
       ],
       "verified": false,
-      "created_on": "2026-10-31T08:00:00Z",
-      "modified_on": "2026-10-31T08:00:00Z",
+      "createdOn": "2026-10-31T08:00:00Z",
+      "modifiedOn": "2026-10-31T08:00:00Z",
       "active": true,
       "deleted": false
     },
@@ -276,20 +287,20 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
       "roles": [
         {
           "id": "c1234567-89ab-cdef-0123-456789abcdef",
-          "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "userId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
           "role": "CLIENT",
-          "created_on": "2026-10-31T08:00:00Z",
-          "modified_on": "2026-10-31T08:00:00Z",
+          "createdOn": "2026-10-31T08:00:00Z",
+          "modifiedOn": "2026-10-31T08:00:00Z",
           "active": true,
           "deleted": false
         }
       ],
       "verified": true,
-      "access_token": "<jwt-token>",
-      "refresh_token": "<jwt-token>",
-      "token_type": "Bearer",
-      "created_on": "2026-10-31T08:00:00Z",
-      "modified_on": "2026-10-31T08:00:00Z",
+      "accessToken": "<jwt-token>",
+      "refreshToken": "<jwt-token>",
+      "tokenType": "Bearer",
+      "createdOn": "2026-10-31T08:00:00Z",
+      "modifiedOn": "2026-10-31T08:00:00Z",
       "active": true,
       "deleted": false
     },
@@ -332,7 +343,7 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
 - **Request Body (Optional if cookie present)**:
   ```json
   {
-    "refresh_token": "<jwt-refresh-token>"
+    "refreshToken": "<jwt-refresh-token>"
   }
   ```
 - **Cookies Updated**: `access_token`, `refresh_token`
@@ -342,9 +353,9 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
     "code": "0",
     "message": "Success",
     "data": {
-      "access_token": "<new-jwt-access-token>",
-      "refresh_token": "<new-jwt-refresh-token>",
-      "token_type": "Bearer"
+      "accessToken": "<new-jwt-access-token>",
+      "refreshToken": "<new-jwt-refresh-token>",
+      "tokenType": "Bearer"
     },
     "time": "2026-10-30T18:00:00.123456"
   }
@@ -396,19 +407,19 @@ All search and filter endpoints accept a JSON filter body extending `AbstractFil
 - **Path**: `/api/client/users/me`
 - **Response**: `200 OK` (`UserResponse`)
 
-### 4.3 Client Read User by ID (`GET /api/client/users/{user_id}`)
+### 4.3 Client Read User by ID (`GET /api/client/users/{userId}`)
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
 - **Method**: `GET`
-- **Path**: `/api/client/users/{user_id}`
-- **Path Parameters**: `user_id` (UUID string)
+- **Path**: `/api/client/users/{userId}`
+- **Path Parameters**: `userId` (UUID string)
 - **Authorization & Usecase Validation**: Client users can **only read their own data**. Attempting to read another user returns `403 Forbidden` (`"Access denied: You can only access your own profile"`).
 - **Response**: `200 OK` (`UserResponse`)
 
-### 4.4 Client Update User by ID (`PUT /api/client/users/{user_id}`)
+### 4.4 Client Update User by ID (`PUT /api/client/users/{userId}`)
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
 - **Method**: `PUT`
-- **Path**: `/api/client/users/{user_id}`
-- **Path Parameters**: `user_id` (UUID string)
+- **Path**: `/api/client/users/{userId}`
+- **Path Parameters**: `userId` (UUID string)
 - **Request Body (`UserUpdateDto`)**:
   ```json
   {
@@ -439,30 +450,39 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
 - **Method**: `POST`
 - **Path**: `/api/client/match-requests`
-- **Description**: Creates a new match request looking for opponents or teammates. Only logged-in users can create requests. `requested_by` is automatically set to the authenticated user's ID. When looking for teammates (`request_type` = `TEAMMATE`), you can specify the number of players needed via `players_needed` (defaults to 1). For opponent challenges (`request_type` = `OPPONENT`), `players_needed` is automatically set to null.
+- **Description**: Creates a new match request looking for opponents or teammates. Only logged-in users can create requests. `requestedBy` is automatically set to the authenticated user's ID. When looking for teammates (`requestType` = `TEAMMATE`), you can specify the number of players needed via `playersNeeded` (defaults to 1). For opponent challenges (`requestType` = `OPPONENT`), `playersNeeded` is automatically set to null.
 - **Request Body (`MatchRequestCreateDto`)**:
   ```json
   {
     "category": "SPORTS",
     "game": "Futsal",
-    "request_type": "TEAMMATE",
+    "requestType": "TEAMMATE",
     "message": "Looking for 2 players to join our futsal team tonight!",
     "time": "2026-11-08T19:00:00",
     "location": "Dillibazar Futsal Arena, Kathmandu",
-    "players_needed": 2,
+    "playersNeeded": 2,
     "urgent": true
   }
   ```
 - **Fields & Validations (`MatchRequestCreateDto`)**:
   - `category`: string, **required**, `@Size(max = 100)`. Must exist in DB master data under `CATEGORY` (e.g. `"SPORTS"`, `"E_SPORTS"`, `"TRAVEL"`).
   - `game`: string, **required**, `@NotBlank`, `@Size(max = 100)`. Must be a valid active game/activity in DB master data under the selected `category`.
-  - `request_type`: string, **required**, `@NotNull`, `@Pattern("OPPONENT|TEAMMATE")`
+  - `requestType`: string, **required**, `@NotNull`, `@Pattern("OPPONENT|TEAMMATE")`
   - `message`: string, optional, `@Size(max = 2000)`
-  - `time`: string (ISO-8601 date-time), optional scheduled match time
+  - `time`: string (ISO 8601 local date-time). Required for `OPPONENT` and must be at least six hours ahead of the server's current local time. Optional for `TEAMMATE`.
   - `location`: string, optional, `@Size(max = 255)`
-  - `players_needed`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players wanted when `request_type` is `TEAMMATE` (defaults to 1 if omitted). Ignored/null for `OPPONENT` requests. Also accepts aliases `player_count`, `players_count`, `playersNeeded`.
+  - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players wanted when `requestType` is `TEAMMATE` (defaults to 1 if omitted). Ignored/null for `OPPONENT` requests. Also accepts `playersCount` and `numberOfPlayers`.
   - `urgent`: boolean, optional (defaults to `false`)
 - **Validation Errors (`HTTP 400 Bad Request`)**:
+  - If an `OPPONENT` challenge is missing `time` or has less than six hours of lead time:
+    ```json
+    {
+      "code": "400",
+      "message": "Opponent challenges must be scheduled at least 6 hours in advance",
+      "data": null,
+      "time": "2026-11-24T10:30:00.123456"
+    }
+    ```
   - If `category` is invalid or not in master data:
     ```json
     {
@@ -488,20 +508,20 @@ Used by customers/players to find opponents or teammates for sports and gaming s
     "message": "Success",
     "data": {
       "id": "e8334460-aefb-4171-872f-5ea3b1187c32",
-      "requested_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      "request_type": "TEAMMATE",
+      "requestedBy": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "requestType": "TEAMMATE",
       "status": "OPEN",
       "category": "SPORTS",
       "game": "Futsal",
       "message": "Looking for 2 players to join our futsal team tonight!",
       "time": "2026-11-08T19:00:00",
       "location": "Dillibazar Futsal Arena, Kathmandu",
-      "players_needed": 2,
+      "playersNeeded": 2,
       "urgent": true,
-      "created_on": "2026-11-08T10:30:00",
-      "modified_on": "2026-11-08T10:30:00",
-      "created_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      "modified_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "createdOn": "2026-11-08T10:30:00",
+      "modifiedOn": "2026-11-08T10:30:00",
+      "createdBy": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "modifiedBy": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       "active": true,
       "deleted": false
     },
@@ -530,25 +550,26 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   {
     "category": "SPORTS",
     "game": "Futsal",
-    "request_type": "TEAMMATE",
+    "requestType": "TEAMMATE",
     "status": "OPEN",
     "message": "Updated match notes: need 2 more players now",
     "time": "2026-11-08T20:00:00",
     "location": "Dillibazar Futsal Arena, Kathmandu",
-    "players_needed": 2,
+    "playersNeeded": 2,
     "urgent": false
   }
   ```
 - **Fields & Validations (`MatchRequestUpdateDto`)**:
   - `category`: string, optional, `@Size(max = 100)`. If provided, must match an active category in master data.
   - `game`: string, optional, `@Size(max = 100)`. If provided, must match an active game/activity under the resolved category in master data.
-  - `request_type`: string, optional, `@Pattern("OPPONENT|TEAMMATE")`
+  - `requestType`: string, optional, `@Pattern("OPPONENT|TEAMMATE")`
   - `status`: string, optional, `@Pattern("OPEN|MATCHED|FILLED|CANCELLED|COMPLETED")`
   - `message`: string, optional, `@Size(max = 2000)`
-  - `time`: string (ISO-8601 date-time), optional
+  - `time`: string (ISO 8601 local date-time), optional. When rescheduling an `OPPONENT` challenge or switching a request to `OPPONENT`, the resulting time must be at least six hours ahead of the server's current local time. The API returns the same HTTP 400 error as creation if that requirement fails.
   - `location`: string, optional, `@Size(max = 255)`
-  - `players_needed`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
+  - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
   - `urgent`: boolean, optional
+- **Opponent status validation** — Accepting a challenge response is how an opponent request moves to `MATCHED`. A confirmed opponent request cannot be reopened or change type. This update returns HTTP 400 for those invalid transitions.
 - **Response**: `200 OK` (`MatchRequestResponseDto`)
 
 ### 5.4 Delete Match Request by ID (`DELETE /api/client/match-requests/{id}`)
@@ -580,13 +601,13 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   {
     "pageNumber": 1,
     "pageSize": 10,
-    "sortField": "created_on",
+    "sortField": "createdOn",
     "sortOrder": "DESC",
     "game": "Futsal",
     "requestType": "TEAMMATE",
     "status": "OPEN",
     "location": "Kathmandu",
-    "players_needed": 3,
+    "playersNeeded": 3,
     "urgent": true,
     "requestedBy": "optional-user-id",
     "upcomingOnly": false,
@@ -596,13 +617,13 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Fields & Validations (`MatchRequestFilter`)**:
   - `pageNumber`: integer, page number (1-indexed, default 1)
   - `pageSize`: integer, page size limit (default 10)
-  - `sortField`: string, sort column (`created_on`, `time`, `game`, `category`, `location`, `players_needed`, `status`, `request_type`, `urgent`)
+  - `sortField`: string, sort column (`createdOn`, `time`, `game`, `category`, `location`, `playersNeeded`, `status`, `requestType`, `urgent`)
   - `sortOrder`: string (`ASC` or `DESC`)
   - `game`: string, optional partial match
   - `requestType`: string, optional (`OPPONENT` or `TEAMMATE`)
   - `status`: string, optional (`OPEN`, `MATCHED`, `FILLED`, `CANCELLED`, `COMPLETED`)
   - `location`: string, optional partial match
-  - `players_needed`: integer, optional filter for required player count
+  - `playersNeeded`: integer, optional filter for required player count
   - `urgent`: boolean, optional
   - `requestedBy`: string (UUID), optional user filter
   - `timeFrom`: string (ISO-8601 date-time), optional filter for match time >= timeFrom
@@ -621,18 +642,18 @@ Used by customers/players to find opponents or teammates for sports and gaming s
       "data": [
         {
           "id": "e8334460-aefb-4171-872f-5ea3b1187c32",
-          "requested_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-          "request_type": "TEAMMATE",
+          "requestedBy": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "requestType": "TEAMMATE",
           "status": "OPEN",
           "game": "Futsal",
           "category": "5v5 Casual",
           "message": "Looking for 3 players to join our futsal team tonight!",
           "time": "2026-10-30T19:00:00",
           "location": "Dillibazar Futsal Arena, Kathmandu",
-          "players_needed": 3,
+          "playersNeeded": 3,
           "urgent": true,
-          "created_on": "2026-10-30T14:40:00",
-          "modified_on": "2026-10-30T14:40:00",
+          "createdOn": "2026-10-30T14:40:00",
+          "modifiedOn": "2026-10-30T14:40:00",
           "active": true,
           "deleted": false
         }
@@ -643,6 +664,101 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   ```
 
 ---
+
+### 5.6 Respond to an Opponent Request
+
+- **Authority / Permission** — **AUTHENTICATED**. A client user other than the original poster.
+- **Method and path** — `POST /api/client/match-requests/{requestId}/responses`.
+- **Request** — `requestId` is a UUID path parameter. No body. The server uses the signed-in user as the responder.
+- **Behavior** — An open, active `OPPONENT` request accepts responses before its scheduled start. Repeating a successful response returns the existing record. Each responder has at most one response per request.
+- **Response** — HTTP 200.
+
+  ```json
+  {
+    "code": "0",
+    "message": "Success",
+    "data": {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "matchRequestId": "10000000-0000-4000-8000-000000000002",
+      "responderId": "10000000-0000-4000-8000-000000000003",
+      "responderName": "Aarav",
+      "createdOn": "2026-11-27T09:00:00"
+    },
+    "time": "2026-11-27T09:00:00"
+  }
+  ```
+
+- **Errors** — HTTP 400 for an invalid UUID, a request type other than `OPPONENT`, or a closed or expired request. HTTP 403 when attempting to respond to your own request. HTTP 404 when the request is missing or deleted.
+
+### 5.7 List Challenge Responses
+
+- **Authority / Permission** — **AUTHENTICATED**. Only the original poster.
+- **Method and path** — `POST /api/client/match-requests/{requestId}/responses/search`.
+- **Request** — `requestId` is a UUID path parameter. The body accepts integer `pageNumber` (1–1,000,000, default 1) and `pageSize` (1–100, default 10). Results are sorted newest first.
+
+  ```json
+  {"pageNumber": 1, "pageSize": 10}
+  ```
+
+- **Response** — HTTP 200. Each item has the same fields as the response from section 5.6.
+
+  ```json
+  {
+    "code": "0",
+    "message": "Success",
+    "data": {
+      "totalRecords": 1,
+      "limit": 10,
+      "currentPage": 1,
+      "data": [
+        {
+          "id": "10000000-0000-4000-8000-000000000001",
+          "matchRequestId": "10000000-0000-4000-8000-000000000002",
+          "responderId": "10000000-0000-4000-8000-000000000003",
+          "responderName": "Aarav",
+          "createdOn": "2026-11-27T09:00:00"
+        }
+      ]
+    },
+    "time": "2026-11-27T09:05:00"
+  }
+  ```
+
+- **Errors** — HTTP 400 for invalid pagination, an invalid UUID, or a request type other than `OPPONENT`. HTTP 403 for anyone other than the poster. HTTP 404 when the request is missing or deleted.
+
+### 5.8 Accept a Challenge Response
+
+- **Authority / Permission** — **AUTHENTICATED**. Only the original poster.
+- **Method and path** — `POST /api/client/match-requests/{requestId}/responses/{responseId}/accept`.
+- **Request** — `requestId` and `responseId` are UUID path parameters. No body.
+- **Behavior** — The server marks the open opponent request `MATCHED` and creates a confirmed match with the poster and selected responder in one transaction. Other responses stay in the history. Retrying acceptance of the same response returns the same confirmed match.
+- **Response** — HTTP 200.
+
+  ```json
+  {
+    "code": "0",
+    "message": "Success",
+    "data": {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "matchRequestId": "10000000-0000-4000-8000-000000000002",
+      "acceptedResponseId": "10000000-0000-4000-8000-000000000001",
+      "requesterId": "10000000-0000-4000-8000-000000000005",
+      "opponentId": "10000000-0000-4000-8000-000000000003",
+      "createdOn": "2026-11-27T09:06:00"
+    },
+    "time": "2026-11-27T09:06:00"
+  }
+  ```
+
+- **Errors** — HTTP 400 for an invalid UUID, a request type other than `OPPONENT`, a closed or expired request, or a different response already accepted. HTTP 403 for anyone other than the poster. HTTP 404 when the request or specified response is missing, deleted, or the response belongs to a different request.
+
+### 5.9 Get the Confirmed Match
+
+- **Authority / Permission** — **AUTHENTICATED**. Either confirmed participant.
+- **Method and path** — `GET /api/client/match-requests/{requestId}/match`.
+- **Request** — `requestId` is a UUID path parameter. No body.
+- **Response** — HTTP 200 with the same confirmed match envelope and fields as the example in section 5.8.
+- **Errors** — HTTP 400 for an invalid UUID, HTTP 403 for anyone outside the match, or HTTP 404 if no confirmed match exists.
 
 ## 6. Categories (`/api/client/categories`)
 
@@ -666,21 +782,21 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
         "name": "E-Sports",
         "slug": "e-sports",
         "description": "Electronic sports and competitive video gaming",
-        "master_data_code": "ESPORTS_GAMES"
+        "masterDataCode": "ESPORTS_GAMES"
       },
       {
         "code": "SPORTS",
         "name": "Sports",
         "slug": "sports",
         "description": "Physical outdoor and indoor sports",
-        "master_data_code": "SPORTS_GAMES"
+        "masterDataCode": "SPORTS_GAMES"
       },
       {
         "code": "TRAVEL",
         "name": "Travel",
         "slug": "travel",
         "description": "Travel, outdoor adventures, and tours",
-        "master_data_code": "TRAVEL_ACTIVITIES"
+        "masterDataCode": "TRAVEL_ACTIVITIES"
       }
     ],
     "time": "2026-11-07T10:55:00.123456"
@@ -703,11 +819,11 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
         "name": "E-Sports",
         "slug": "e-sports",
         "description": "Electronic sports and competitive video gaming",
-        "master_data_code": "ESPORTS_GAMES",
+        "masterDataCode": "ESPORTS_GAMES",
         "items": [
           {
             "id": "c3000000-0000-0000-0000-000000000002",
-            "master_data_id": "b1000000-0000-0000-0000-000000000003",
+            "masterDataId": "b1000000-0000-0000-0000-000000000003",
             "title": "Counter-Strike 2",
             "code": "CS2",
             "description": "Competitive FPS shooter",
@@ -715,7 +831,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c3000000-0000-0000-0000-000000000003",
-            "master_data_id": "b1000000-0000-0000-0000-000000000003",
+            "masterDataId": "b1000000-0000-0000-0000-000000000003",
             "title": "Dota 2",
             "code": "DOTA2",
             "description": "MOBA team strategy game",
@@ -723,7 +839,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c3000000-0000-0000-0000-000000000005",
-            "master_data_id": "b1000000-0000-0000-0000-000000000003",
+            "masterDataId": "b1000000-0000-0000-0000-000000000003",
             "title": "Mobile Legends",
             "code": "MLBB",
             "description": "5v5 mobile MOBA",
@@ -731,7 +847,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c3000000-0000-0000-0000-000000000004",
-            "master_data_id": "b1000000-0000-0000-0000-000000000003",
+            "masterDataId": "b1000000-0000-0000-0000-000000000003",
             "title": "PUBG Mobile",
             "code": "PUBG_MOBILE",
             "description": "Battle royale survival shooter",
@@ -739,7 +855,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c3000000-0000-0000-0000-000000000001",
-            "master_data_id": "b1000000-0000-0000-0000-000000000003",
+            "masterDataId": "b1000000-0000-0000-0000-000000000003",
             "title": "Valorant",
             "code": "VALORANT",
             "description": "5v5 tactical character-based shooter",
@@ -752,11 +868,11 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
         "name": "Sports",
         "slug": "sports",
         "description": "Physical outdoor and indoor sports",
-        "master_data_code": "SPORTS_GAMES",
+        "masterDataCode": "SPORTS_GAMES",
         "items": [
           {
             "id": "c2000000-0000-0000-0000-000000000005",
-            "master_data_id": "b1000000-0000-0000-0000-000000000002",
+            "masterDataId": "b1000000-0000-0000-0000-000000000002",
             "title": "Badminton",
             "code": "BADMINTON",
             "description": "Singles and doubles badminton",
@@ -764,7 +880,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c2000000-0000-0000-0000-000000000003",
-            "master_data_id": "b1000000-0000-0000-0000-000000000002",
+            "masterDataId": "b1000000-0000-0000-0000-000000000002",
             "title": "Basketball",
             "code": "BASKETBALL",
             "description": "Full-court or 3v3 basketball",
@@ -772,7 +888,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c2000000-0000-0000-0000-000000000004",
-            "master_data_id": "b1000000-0000-0000-0000-000000000002",
+            "masterDataId": "b1000000-0000-0000-0000-000000000002",
             "title": "Cricket",
             "code": "CRICKET",
             "description": "Box cricket, T20, and outdoor cricket",
@@ -780,7 +896,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c2000000-0000-0000-0000-000000000002",
-            "master_data_id": "b1000000-0000-0000-0000-000000000002",
+            "masterDataId": "b1000000-0000-0000-0000-000000000002",
             "title": "Football",
             "code": "FOOTBALL",
             "description": "Standard 11v11 association football",
@@ -788,7 +904,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c2000000-0000-0000-0000-000000000001",
-            "master_data_id": "b1000000-0000-0000-0000-000000000002",
+            "masterDataId": "b1000000-0000-0000-0000-000000000002",
             "title": "Futsal",
             "code": "FUTSAL",
             "description": "5v5 or 6v6 indoor/outdoor futsal",
@@ -801,11 +917,11 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
         "name": "Travel",
         "slug": "travel",
         "description": "Travel, outdoor adventures, and tours",
-        "master_data_code": "TRAVEL_ACTIVITIES",
+        "masterDataCode": "TRAVEL_ACTIVITIES",
         "items": [
           {
             "id": "c4000000-0000-0000-0000-000000000003",
-            "master_data_id": "b1000000-0000-0000-0000-000000000004",
+            "masterDataId": "b1000000-0000-0000-0000-000000000004",
             "title": "Camping",
             "code": "CAMPING",
             "description": "Outdoor camping and night stargazing",
@@ -813,7 +929,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c4000000-0000-0000-0000-000000000004",
-            "master_data_id": "b1000000-0000-0000-0000-000000000004",
+            "masterDataId": "b1000000-0000-0000-0000-000000000004",
             "title": "Cycling",
             "code": "CYCLING",
             "description": "Road and mountain biking trips",
@@ -821,7 +937,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c4000000-0000-0000-0000-000000000001",
-            "master_data_id": "b1000000-0000-0000-0000-000000000004",
+            "masterDataId": "b1000000-0000-0000-0000-000000000004",
             "title": "Hiking",
             "code": "HIKING",
             "description": "Day hikes and hill trails",
@@ -829,7 +945,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
           },
           {
             "id": "c4000000-0000-0000-0000-000000000002",
-            "master_data_id": "b1000000-0000-0000-0000-000000000004",
+            "masterDataId": "b1000000-0000-0000-0000-000000000004",
             "title": "Trekking",
             "code": "TREKKING",
             "description": "Multi-day mountain and trail expeditions",
@@ -857,7 +973,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
       "name": "Sports",
       "slug": "sports",
       "description": "Physical outdoor and indoor sports",
-      "master_data_code": "SPORTS_GAMES"
+      "masterDataCode": "SPORTS_GAMES"
     },
     "time": "2026-11-07T10:55:00.123456"
   }
@@ -877,7 +993,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
     "data": [
       {
         "id": "c2000000-0000-0000-0000-000000000005",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Badminton",
         "code": "BADMINTON",
         "description": "Singles and doubles badminton",
@@ -885,7 +1001,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
       },
       {
         "id": "c2000000-0000-0000-0000-000000000003",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Basketball",
         "code": "BASKETBALL",
         "description": "Full-court or 3v3 basketball",
@@ -893,7 +1009,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
       },
       {
         "id": "c2000000-0000-0000-0000-000000000004",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Cricket",
         "code": "CRICKET",
         "description": "Box cricket, T20, and outdoor cricket",
@@ -901,7 +1017,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
       },
       {
         "id": "c2000000-0000-0000-0000-000000000002",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Football",
         "code": "FOOTBALL",
         "description": "Standard 11v11 association football",
@@ -909,7 +1025,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
       },
       {
         "id": "c2000000-0000-0000-0000-000000000001",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Futsal",
         "code": "FUTSAL",
         "description": "5v5 or 6v6 indoor/outdoor futsal",
@@ -940,8 +1056,8 @@ Read-only reference endpoints for retrieving system master data headers and thei
       "id": "b1000000-0000-0000-0000-000000000002",
       "title": "Sports Games",
       "code": "SPORTS_GAMES",
-      "created_on": "2026-11-07T10:00:00",
-      "modified_on": "2026-11-07T10:00:00",
+      "createdOn": "2026-11-07T10:00:00",
+      "modifiedOn": "2026-11-07T10:00:00",
       "active": true
     },
     "time": "2026-11-07T10:55:00.123456"
@@ -961,7 +1077,7 @@ Read-only reference endpoints for retrieving system master data headers and thei
     "data": [
       {
         "id": "c2000000-0000-0000-0000-000000000001",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Futsal",
         "code": "FUTSAL",
         "description": "5v5 or 6v6 indoor/outdoor futsal",
@@ -1008,7 +1124,7 @@ Read-only reference endpoints for retrieving system master data headers and thei
     "data": [
       {
         "id": "c2000000-0000-0000-0000-000000000005",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Badminton",
         "code": "BADMINTON",
         "description": "Singles and doubles badminton",
@@ -1016,7 +1132,7 @@ Read-only reference endpoints for retrieving system master data headers and thei
       },
       {
         "id": "c2000000-0000-0000-0000-000000000001",
-        "master_data_id": "b1000000-0000-0000-0000-000000000002",
+        "masterDataId": "b1000000-0000-0000-0000-000000000002",
         "title": "Futsal",
         "code": "FUTSAL",
         "description": "5v5 or 6v6 indoor/outdoor futsal",
@@ -1058,7 +1174,7 @@ Read-only reference endpoints for retrieving system master data headers and thei
     "message": "Success",
     "data": {
       "id": "c2000000-0000-0000-0000-000000000001",
-      "master_data_id": "b1000000-0000-0000-0000-000000000002",
+      "masterDataId": "b1000000-0000-0000-0000-000000000002",
       "title": "Futsal",
       "code": "FUTSAL",
       "description": "5v5 or 6v6 indoor/outdoor futsal",
@@ -1105,8 +1221,8 @@ When building match creation and filtering interfaces (e.g. Create Match / Chall
    - Send `category`: e.g. `"SPORTS"` (or `"E_SPORTS"`, `"TRAVEL"`, or any custom category code).
    - Send `game`: Selected item's title or code (e.g. `"Futsal"` or `"FUTSAL"`).
    - Send `location`: e.g. `"Dhanyenthar Futsal, Kathmandu"`.
-   - Send `players_needed`: integer e.g. `2` (when searching for teammates).
-   - Send `time`: ISO 8601 future date/time e.g. `"2026-11-08T18:00:00"`.
+   - Send `playersNeeded`: integer e.g. `2` (when searching for teammates).
+   - Send `time` as an ISO 8601 local date-time. For `OPPONENT` challenges, choose a time at least six hours ahead of the server's current local time.
 
 4. **Handling Backend Master Data Validation**:
    - The backend validates that:

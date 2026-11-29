@@ -10,10 +10,8 @@ import lombok.Setter;
 @Setter
 public class MatchRequestFilter extends AbstractFilter {
 
-  @JsonAlias({"requested_by", "requestedBy"})
   private String requestedBy;
 
-  @JsonAlias({"request_type", "requestType"})
   private String requestType;
 
   private String status;
@@ -21,21 +19,17 @@ public class MatchRequestFilter extends AbstractFilter {
   private String category;
   private String location;
 
-  @JsonAlias({"players_needed", "playersNeeded", "player_count", "players_count", "playersCount", "numberOfPlayers", "number_of_players"})
+  @JsonAlias({"playersCount", "numberOfPlayers"})
   private Integer playersNeeded;
 
   private Boolean urgent;
 
-  @JsonAlias({"time_from", "timeFrom"})
   private LocalDateTime timeFrom;
 
-  @JsonAlias({"time_to", "timeTo"})
   private LocalDateTime timeTo;
 
-  @JsonAlias({"upcoming_only", "upcomingOnly"})
   private Boolean upcomingOnly;
 
-  @JsonAlias({"past_only", "pastOnly"})
   private Boolean pastOnly;
 
   private String viewerId;
@@ -51,12 +45,12 @@ public class MatchRequestFilter extends AbstractFilter {
       case "game" -> "game";
       case "category" -> "category";
       case "location" -> "location";
-      case "playersneeded", "players_needed", "playercount", "player_count" -> "players_needed";
-      case "requesttype", "request_type" -> "request_type";
+      case "playersneeded", "playercount" -> "players_needed";
+      case "requesttype" -> "request_type";
       case "status" -> "status";
       case "time" -> "\"time\"";
       case "urgent" -> "urgent";
-      case "last_modified_on", "lastmodifiedon" -> "last_modified_on";
+      case "modifiedon", "lastmodifiedon" -> "last_modified_on";
       case "active" -> "active";
       default -> "created_on";
     };

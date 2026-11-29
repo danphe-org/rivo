@@ -6,6 +6,7 @@ import com.danphe.rivo.common.matchrequest.MatchRequestFilter;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.AuditDao;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
+import com.danphe.rivo.repository.api.OpponentMatchRepository;
 import com.danphe.rivo.repository.internal.matchrequest.MatchRequestEntityConverter;
 import com.danphe.rivo.service.api.MatchRequestService;
 import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestAddUseCase;
@@ -15,6 +16,7 @@ import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestSearchU
 import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestUpdateUseCase;
 import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestMasterDataValidator;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MatchRequestServiceImpl implements MatchRequestService {
@@ -23,16 +25,19 @@ public class MatchRequestServiceImpl implements MatchRequestService {
   private final MatchRequestEntityConverter converter;
   private final AuditDao auditDao;
   private final MatchRequestMasterDataValidator masterDataValidator;
+  private final OpponentMatchRepository opponents;
 
   public MatchRequestServiceImpl(
       MatchRequestRepository repository,
       MatchRequestEntityConverter converter,
       AuditDao auditDao,
-      MatchRequestMasterDataValidator masterDataValidator) {
+      MatchRequestMasterDataValidator masterDataValidator,
+      OpponentMatchRepository opponents) {
     this.repository = repository;
     this.converter = converter;
     this.auditDao = auditDao;
     this.masterDataValidator = masterDataValidator;
+    this.opponents = opponents;
   }
 
   @Override
@@ -46,8 +51,10 @@ public class MatchRequestServiceImpl implements MatchRequestService {
   }
 
   @Override
+  @Transactional
   public MatchRequestDomain update(MatchRequestDomain domain, UserDomain actor) {
-    return new MatchRequestUpdateUseCase(converter, auditDao, repository, masterDataValidator, actor).execute(domain);
+    return new MatchRequestUpdateUseCase(converter, auditDao, repository, masterDataValidator, opponents, actor)
+        .execute(domain);
   }
 
   @Override

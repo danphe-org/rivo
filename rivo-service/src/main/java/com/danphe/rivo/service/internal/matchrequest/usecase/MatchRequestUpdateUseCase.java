@@ -3,6 +3,7 @@ package com.danphe.rivo.service.internal.matchrequest.usecase;
 import com.danphe.rivo.common.abstracts.AbstractUpdateUseCase;
 import com.danphe.rivo.common.library.base.dao.api.AbstractDao;
 import com.danphe.rivo.common.library.base.dao.entity.EntityConverter;
+import com.danphe.rivo.common.library.base.exception.AppException;
 import com.danphe.rivo.common.library.base.exception.ForbiddenException;
 import com.danphe.rivo.common.library.base.exception.NotFoundException;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
@@ -11,6 +12,7 @@ import com.danphe.rivo.common.matchrequest.MatchRequestType;
 import com.danphe.rivo.common.modules.SystemModules;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
+import com.danphe.rivo.repository.api.OpponentMatchRepository;
 import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestMasterDataValidator;
 import java.time.LocalDateTime;
 
@@ -19,6 +21,7 @@ public class MatchRequestUpdateUseCase
 
   private final MatchRequestRepository repository;
   private final MatchRequestMasterDataValidator masterDataValidator;
+  private final OpponentMatchRepository opponents;
   private final UserDomain actor;
   private MatchRequestDomain existing;
 
@@ -27,16 +30,18 @@ public class MatchRequestUpdateUseCase
       AbstractDao auditDao,
       MatchRequestRepository repository,
       MatchRequestMasterDataValidator masterDataValidator,
+      OpponentMatchRepository opponents,
       UserDomain actor) {
     super(converter, auditDao, repository);
     this.repository = repository;
     this.masterDataValidator = masterDataValidator;
+    this.opponents = opponents;
     this.actor = actor;
   }
 
   @Override
   protected void validate(MatchRequestDomain req) {
-    this.existing = repository.findById(req.getId())
+    this.existing = repository.findByIdForUpdate(req.getId())
         .filter(r -> !r.isDeleted())
         .orElseThrow(() -> new NotFoundException("Match request not found with id: " + req.getId()));
 
@@ -44,6 +49,16 @@ public class MatchRequestUpdateUseCase
       if (existing.getRequestedBy() == null || !existing.getRequestedBy().equalsIgnoreCase(actor.getId())) {
         throw new ForbiddenException("Access denied: You can only update match requests you have created");
       }
+    }
+
+    MatchRequestType existingType = MatchRequestType.fromString(existing.getRequestType());
+    MatchRequestType updatedType = req.getRequestType() == null
+        ? existingType : MatchRequestType.fromString(req.getRequestType());
+    validateOpponentTransition(req, existingType, updatedType);
+    boolean rescheduled = req.getTime() != null && !req.getTime().equals(existing.getTime());
+    if (updatedType == MatchRequestType.OPPONENT && (existingType != updatedType || rescheduled)) {
+      LocalDateTime updatedTime = req.getTime() == null ? existing.getTime() : req.getTime();
+      MatchRequestScheduleValidator.validateChallengeTime(updatedTime);
     }
 
     String categoryToValidate = req.getCategory() != null ? req.getCategory() : existing.getCategory();
@@ -55,6 +70,26 @@ public class MatchRequestUpdateUseCase
       req.setCategory(validated.category());
       req.setGame(validated.game());
     }
+  }
+
+  private void validateOpponentTransition(
+      MatchRequestDomain req, MatchRequestType existingType, MatchRequestType updatedType) {
+    MatchRequestStatus existingStatus = existing.getMatchRequestStatus();
+    MatchRequestStatus updatedStatus = req.getStatus() == null ? existingStatus : req.getMatchRequestStatus();
+    if (updatedType == MatchRequestType.OPPONENT && updatedStatus == MatchRequestStatus.MATCHED
+        && (updatedType != existingType || updatedStatus != existingStatus)) {
+      throw new AppException("Accept a challenge response to mark an opponent request as matched");
+    }
+    if (existingType == MatchRequestType.OPPONENT
+        && (updatedType != existingType || updatedStatus == MatchRequestStatus.OPEN)
+        && opponents.findMatch(req.getId()).isPresent()) {
+      throw new AppException("A confirmed opponent request cannot be reopened or change type");
+    }
+  }
+
+  @Override
+  protected MatchRequestDomain getOldDomain(MatchRequestDomain domain) {
+    return existing;
   }
 
   @Override

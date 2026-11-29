@@ -4,7 +4,6 @@ import com.danphe.rivo.common.category.Category;
 import com.danphe.rivo.common.category.CategoryDomain;
 import com.danphe.rivo.web.client.masterdataitem.MasterDataItemResponseDto;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -14,7 +13,6 @@ public record CategoryResponseDto(
     String name,
     String slug,
     String description,
-    @JsonProperty("master_data_code")
     String masterDataCode,
     List<MasterDataItemResponseDto> items
 ) {

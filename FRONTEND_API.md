@@ -79,7 +79,7 @@ Endpoints ending in `/search` return:
   "pageNumber": 1,
   "pageSize": 10,
   "searchParameter": "keyword to search",
-  "sortField": "created_on",
+  "sortField": "createdOn",
   "sortOrder": "DESC",
   "active": true
 }

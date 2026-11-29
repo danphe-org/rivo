@@ -182,6 +182,20 @@
         WHERE mr.id = #{id}::uuid
     </select>
 
+    <select id="findByIdForUpdate" resultMap="matchRequestResultMap" useCache="false" flushCache="true">
+        SELECT <include refid="selectColumns"/>
+        FROM client.match_requests mr
+        LEFT JOIN client.client_users u ON u.id = mr.requested_by
+        WHERE mr.id = #{id}::uuid
+        FOR UPDATE OF mr
+    </select>
+
+    <update id="markMatched">
+        UPDATE client.match_requests
+        SET status = 'MATCHED', last_modified_by = #{actorId}, last_modified_on = NOW(), version = version + 1
+        WHERE id = #{id}::uuid
+    </update>
+
     <insert id="insert">
         INSERT INTO client.match_requests (
             id, requested_by, request_type, status, game, category, message, "time", location, players_needed, urgent,

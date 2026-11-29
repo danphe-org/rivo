@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.danphe.rivo.repository.internal.matchrequest.OpponentMatchMapper">
+
+    <sql id="responseSelect">
+        SELECT r.id::text AS id, r.match_request_id::text AS match_request_id,
+               r.responder_id::text AS responder_id, u.name AS responder_name, r.created_on
+        FROM client.match_request_responses r
+        JOIN client.client_users u ON u.id = r.responder_id
+        WHERE r.match_request_id = #{requestId}::uuid AND NOT r.deleted AND r.active
+    </sql>
+
+    <select id="findResponseById" resultType="com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain">
+        <include refid="responseSelect"/>
+        AND r.id = #{responseId}::uuid
+    </select>
+
+    <select id="findResponseByUser" resultType="com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain">
+        <include refid="responseSelect"/>
+        AND r.responder_id = #{responderId}::uuid
+    </select>
+
+    <select id="searchResponses" resultType="com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain">
+        <include refid="responseSelect"/>
+        ORDER BY r.created_on DESC, r.id DESC
+        LIMIT #{filter.pageSize} OFFSET #{filter.offset}
+    </select>
+
+    <select id="countResponses" resultType="int">
+        SELECT COUNT(*)
+        FROM client.match_request_responses
+        WHERE match_request_id = #{requestId}::uuid AND NOT deleted AND active
+    </select>
+
+    <insert id="insertResponse">
+        INSERT INTO client.match_request_responses (
+            id, match_request_id, responder_id, created_by, last_modified_by
+        ) VALUES (
+            #{id}::uuid, #{matchRequestId}::uuid, #{responderId}::uuid, #{createdBy}, #{createdBy}
+        )
+    </insert>
+
+    <select id="findMatch" resultType="com.danphe.rivo.common.matchrequest.ConfirmedMatchDomain">
+        SELECT id::text AS id, match_request_id::text AS match_request_id,
+               accepted_response_id::text AS accepted_response_id, requester_id::text AS requester_id,
+               opponent_id::text AS opponent_id, created_on
+        FROM client.matches
+        WHERE match_request_id = #{requestId}::uuid AND NOT deleted AND active
+    </select>
+
+    <insert id="insertMatch">
+        INSERT INTO client.matches (
+            id, match_request_id, accepted_response_id, requester_id, opponent_id, created_by, last_modified_by
+        ) VALUES (
+            #{id}::uuid, #{matchRequestId}::uuid, #{acceptedResponseId}::uuid, #{requesterId}::uuid,
+            #{opponentId}::uuid, #{createdBy}, #{createdBy}
+        )
+    </insert>
+</mapper>

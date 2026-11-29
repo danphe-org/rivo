@@ -57,6 +57,16 @@ public class MatchRequestRepositoryImpl implements MatchRequestRepository {
   }
 
   @Override
+  public Optional<MatchRequestDomain> findByIdForUpdate(String id) {
+    return Optional.ofNullable(mapper.findByIdForUpdate(id)).map(converter::toDomain);
+  }
+
+  @Override
+  public void markMatched(String id, String actorId) {
+    mapper.markMatched(id, actorId);
+  }
+
+  @Override
   public Optional<MatchRequestDomain> findOne(MatchRequestFilter filter) {
     filter.setPageSize(1);
     filter.setPageNumber(1);

@@ -30,6 +30,9 @@ public class MatchRequestAddUseCase
 
   @Override
   protected void validate(MatchRequestDomain req) {
+    if (MatchRequestType.fromString(req.getRequestType()) == MatchRequestType.OPPONENT) {
+      MatchRequestScheduleValidator.validateChallengeTime(req.getTime());
+    }
     if (masterDataValidator != null) {
       MatchRequestMasterDataValidator.ValidatedResult validated =
           masterDataValidator.validate(req.getCategory(), req.getGame());

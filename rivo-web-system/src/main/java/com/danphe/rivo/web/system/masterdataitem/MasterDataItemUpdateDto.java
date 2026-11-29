@@ -1,11 +1,9 @@
 package com.danphe.rivo.web.system.masterdataitem;
 
 import com.danphe.rivo.common.masterdataitem.MasterDataItemDomain;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Size;
 
 public record MasterDataItemUpdateDto(
-    @JsonProperty("master_data_id")
     String masterDataId,
 
     @Size(max = 255, message = "Title cannot exceed 255 characters")

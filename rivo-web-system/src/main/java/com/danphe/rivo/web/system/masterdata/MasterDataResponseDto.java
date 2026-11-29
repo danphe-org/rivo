@@ -2,7 +2,6 @@ package com.danphe.rivo.web.system.masterdata;
 
 import com.danphe.rivo.common.masterdata.MasterDataDomain;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -10,13 +9,9 @@ public record MasterDataResponseDto(
     String id,
     String title,
     String code,
-    @JsonProperty("created_on")
     LocalDateTime createdOn,
-    @JsonProperty("modified_on")
     LocalDateTime modifiedOn,
-    @JsonProperty("created_by")
     String createdBy,
-    @JsonProperty("modified_by")
     String modifiedBy,
     boolean active,
     boolean deleted
