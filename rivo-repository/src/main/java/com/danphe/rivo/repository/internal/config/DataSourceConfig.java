@@ -28,7 +28,7 @@ public class DataSourceConfig {
   @PostConstruct
   void migrate() {
     if (appConfig.isFlywayEnabled()) {
-      Flyway flyway = Flyway.configure()
+      Flyway.configure()
           .dataSource(
               appConfig.getDbUrl(),
               appConfig.getDbUsername(),
@@ -38,12 +38,8 @@ public class DataSourceConfig {
           .locations(appConfig.getFlywayLocations())
           .baselineOnMigrate(appConfig.isFlywayBaselineOnMigrate())
           .baselineVersion(appConfig.getFlywayBaselineVersion())
-          .validateOnMigrate(appConfig.isFlywayValidateOnMigrate())
-          .load();
-      if (appConfig.isFlywayRepair()) {
-        flyway.repair();
-      }
-      flyway.migrate();
+          .load()
+          .migrate();
     }
   }
 

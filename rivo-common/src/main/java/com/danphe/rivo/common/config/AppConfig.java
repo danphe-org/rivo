@@ -128,14 +128,6 @@ public class AppConfig {
     return env.get("FLYWAY_BASELINE_VERSION", "0");
   }
 
-  public boolean isFlywayValidateOnMigrate() {
-    return env.getBoolean("FLYWAY_VALIDATE_ON_MIGRATE", true);
-  }
-
-  public boolean isFlywayRepair() {
-    return env.getBoolean("FLYWAY_REPAIR", false);
-  }
-
   public String getJwtSecret() {
     return env.require("JWT_SECRET");
   }
