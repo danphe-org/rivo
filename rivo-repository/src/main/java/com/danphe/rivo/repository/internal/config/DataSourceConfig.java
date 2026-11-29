@@ -38,6 +38,7 @@ public class DataSourceConfig {
           .locations(appConfig.getFlywayLocations())
           .baselineOnMigrate(appConfig.isFlywayBaselineOnMigrate())
           .baselineVersion(appConfig.getFlywayBaselineVersion())
+          .outOfOrder(true)
           .load()
           .migrate();
     }
