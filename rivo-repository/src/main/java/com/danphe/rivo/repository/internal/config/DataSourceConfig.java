@@ -4,6 +4,7 @@ import com.danphe.rivo.common.config.AppConfig;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PostConstruct;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import javax.sql.DataSource;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -28,19 +29,47 @@ public class DataSourceConfig {
   @PostConstruct
   void migrate() {
     if (appConfig.isFlywayEnabled()) {
-      Flyway.configure()
+      Flyway flyway = Flyway.configure()
           .dataSource(
               appConfig.getDbUrl(),
               appConfig.getDbUsername(),
               appConfig.getDbPassword())
           .schemas(appConfig.getFlywaySchemas())
-          .defaultSchema(appConfig.getFlywayDefaultSchema())
+          .defaultSchema("system")
           .locations(appConfig.getFlywayLocations())
           .baselineOnMigrate(appConfig.isFlywayBaselineOnMigrate())
           .baselineVersion(appConfig.getFlywayBaselineVersion())
           .outOfOrder(true)
-          .load()
-          .migrate();
+          .load();
+      movePublicFlywayHistory(flyway.getConfiguration().getDataSource());
+      flyway.migrate();
+    }
+  }
+
+  private void movePublicFlywayHistory(DataSource dataSource) {
+    try (var connection = dataSource.getConnection();
+         var statement = connection.createStatement()) {
+      statement.execute("""
+          DO $$
+          BEGIN
+              PERFORM pg_advisory_xact_lock(hashtext('rivo.flyway.history.location'));
+
+              IF to_regclass('public.flyway_schema_history') IS NOT NULL THEN
+                  IF to_regclass('system.flyway_schema_history') IS NOT NULL THEN
+                      RAISE EXCEPTION 'Flyway history exists in both public and system';
+                  END IF;
+
+                  IF to_regnamespace('system') IS NULL THEN
+                      CREATE SCHEMA system;
+                  END IF;
+                  ALTER TABLE public.flyway_schema_history SET SCHEMA system;
+              END IF;
+          END;
+          $$;
+          """);
+    } catch (SQLException exception) {
+      throw new IllegalStateException(
+          "Could not ensure Flyway history is in the system schema", exception);
     }
   }
 

@@ -112,10 +112,6 @@ public class AppConfig {
     return env.get("FLYWAY_SCHEMAS", "system,client").split(",");
   }
 
-  public String getFlywayDefaultSchema() {
-    return env.get("FLYWAY_DEFAULT_SCHEMA", "system");
-  }
-
   public String[] getFlywayLocations() {
     return env.get("FLYWAY_LOCATIONS", "classpath:db/migration").split(",");
   }
