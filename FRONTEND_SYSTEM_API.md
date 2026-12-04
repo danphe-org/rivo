@@ -87,7 +87,8 @@ Endpoints ending in `/search` return `Page<T>` inside the envelope `data` proper
 ```
 
 ### Standard Filter Body (`AbstractFilter`)
-All search and filter endpoints accept a JSON filter body extending `AbstractFilter`:
+
+Paginated requests use `AbstractFilter`. The optional integer fields `pageNumber` and `pageSize` default to 1 and 10.
 
 ```json
 {
@@ -335,6 +336,7 @@ Administrative management of system, staff, merchant, and client accounts.
 - **Authority / Permission**: Authenticated Admin (🔒 **ROLE_RESTRICTED**: `SYSTEM_USER`, `ADMIN`, `STAFF`)
 - **Method**: `POST` / `GET`
 - **Path**: `/api/system/users/list` or `/api/system/users`
+- The POST body and GET query parameters use the standard pagination defaults.
 - **Response**: `200 OK` (`Page<UserResponse>`)
 
 ---
@@ -730,7 +732,7 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
   ```
 - **Fields & Validations (`MatchRequestFilter`)**:
   - `pageNumber`: integer, page number (1-indexed, default 1)
-  - `pageSize`: integer, page size limit (default 10)
+  - `pageSize`: integer, page size (default 10)
   - `sortField`: string, sort column (`createdOn`, `time`, `game`, `category`, `location`, `playersNeeded`, `status`, `requestType`, `urgent`)
   - `sortOrder`: string (`ASC` or `DESC`)
   - `game`: string, optional partial match

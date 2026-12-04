@@ -5,6 +5,7 @@ import com.danphe.rivo.common.library.base.filter.AbstractFilter;
 import com.danphe.rivo.common.matchrequest.ConfirmedMatchDomain;
 import com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
+import com.danphe.rivo.repository.api.NotificationRepository;
 import com.danphe.rivo.repository.api.OpponentMatchRepository;
 import com.danphe.rivo.service.api.OpponentMatchService;
 import com.danphe.rivo.service.internal.matchrequest.usecase.ConfirmedMatchGetUseCase;
@@ -18,16 +19,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class OpponentMatchServiceImpl implements OpponentMatchService {
   private final MatchRequestRepository requests;
   private final OpponentMatchRepository opponents;
+  private final NotificationRepository notifications;
 
-  public OpponentMatchServiceImpl(MatchRequestRepository requests, OpponentMatchRepository opponents) {
+  public OpponentMatchServiceImpl(
+      MatchRequestRepository requests, OpponentMatchRepository opponents,
+      NotificationRepository notifications) {
     this.requests = requests;
     this.opponents = opponents;
+    this.notifications = notifications;
   }
 
   @Override
   @Transactional
   public MatchRequestResponseDomain respond(String requestId, String actorId) {
-    return new OpponentResponseAddUseCase(requests, opponents)
+    return new OpponentResponseAddUseCase(requests, opponents, notifications)
         .execute(new OpponentResponseAddUseCase.Request(requestId, actorId));
   }
 

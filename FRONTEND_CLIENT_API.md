@@ -87,7 +87,8 @@ Endpoints ending in `/search` return `Page<T>` inside the envelope `data` proper
 ```
 
 ### Standard Filter Body (`AbstractFilter`)
-All search and filter endpoints accept a JSON filter body extending `AbstractFilter`:
+
+Paginated search requests use `AbstractFilter`. The optional integer fields `pageNumber` and `pageSize` default to 1 and 10.
 
 ```json
 {
@@ -619,7 +620,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   ```
 - **Fields & Validations (`MatchRequestFilter`)**:
   - `pageNumber`: integer, page number (1-indexed, default 1)
-  - `pageSize`: integer, page size limit (default 10)
+  - `pageSize`: integer, page size (default 10)
   - `sortField`: string, sort column (`createdOn`, `time`, `game`, `category`, `location`, `playersNeeded`, `status`, `requestType`, `urgent`)
   - `sortOrder`: string (`ASC` or `DESC`)
   - `game`: string, optional partial match
@@ -673,7 +674,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Authority / Permission** — **AUTHENTICATED**. A client user other than the original poster.
 - **Method and path** — `POST /api/client/match-requests/{requestId}/responses`.
 - **Request** — `requestId` is a UUID path parameter. No body. The server uses the signed-in user as the responder.
-- **Behavior** — An open, active `OPPONENT` request accepts responses before its scheduled start. Repeating a successful response returns the existing record. Each responder has at most one response per request.
+- **Behavior** — An open, active `OPPONENT` request accepts responses before its scheduled start. A new response creates one unread in-app notification for the request owner. Repeating a successful response returns the existing record and preserves the existing notification history. Each responder has at most one response per request.
 - **Response** — HTTP 200.
 
   ```json
@@ -697,7 +698,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 
 - **Authority / Permission** — **AUTHENTICATED**. Only the original poster.
 - **Method and path** — `POST /api/client/match-requests/{requestId}/responses/search`.
-- **Request** — `requestId` is a UUID path parameter. The body accepts integer `pageNumber` (1–1,000,000, default 1) and `pageSize` (1–100, default 10). Results are sorted newest first.
+- **Request** — `requestId` is a UUID path parameter. The body accepts integer `pageNumber` (default 1) and `pageSize` (default 10). Results are sorted newest first.
 
   ```json
   {"pageNumber": 1, "pageSize": 10}
@@ -727,7 +728,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   }
   ```
 
-- **Errors** — HTTP 400 for invalid pagination, an invalid UUID, or a request type other than `OPPONENT`. HTTP 403 for anyone other than the poster. HTTP 404 when the request is missing or deleted.
+- **Errors** — HTTP 400 for an invalid JSON body, an invalid UUID, or a request type other than `OPPONENT`. HTTP 403 for anyone other than the poster. HTTP 404 when the request is missing or deleted.
 
 ### 5.8 Accept a Challenge Response
 
@@ -1235,4 +1236,51 @@ When building match creation and filtering interfaces (e.g. Create Match / Chall
         `{"code": "400", "message": "Invalid game: '...'. Game must be a valid active game/activity under category '...' from master data."}`
    - The frontend should map these `400` messages directly to UI field errors or toast notifications.
 
+## 10. In-App Notifications (`/api/client/notifications`)
+
+### 10.1 Search Notifications (`POST /api/client/notifications/search`)
+
+- **Permission** — **AUTHENTICATED**. Results belong to the signed-in client and are sorted newest first.
+- **Request** — JSON body with integer `pageNumber` (default 1), integer `pageSize` (default 10), and boolean `unreadOnly` (default `false`). Use `unreadOnly: true` and read `data.totalRecords` for the unread count.
+- **Response** — HTTP 200. Each item contains a UUID `id`, string `title`, string `body`, `status` of `UNREAD` or `READ`, UUID `referenceId`, string `referenceType` of `MATCH_REQUEST`, and ISO 8601 local date-time string `createdOn`. For join requests, `referenceId` is the match request ID.
+- **Errors** — HTTP 400 for an invalid body and HTTP 401 for missing authentication.
+
+  ```json
+  {
+    "code": "0",
+    "message": "Success",
+    "data": {
+      "totalRecords": 1,
+      "limit": 10,
+      "currentPage": 1,
+      "data": [
+        {
+          "id": "10000000-0000-4000-8000-000000000011",
+          "title": "New match join request",
+          "body": "Aarav requested to join your match.",
+          "status": "UNREAD",
+          "referenceId": "10000000-0000-4000-8000-000000000002",
+          "referenceType": "MATCH_REQUEST",
+          "createdOn": "2026-11-27T09:00:00"
+        }
+      ]
+    },
+    "time": "2026-11-27T09:00:00"
+  }
+  ```
+
+### 10.2 Mark a Notification as Read (`PATCH /api/client/notifications/{notificationId}/read`)
+
+- **Permission** — **AUTHENTICATED**. Only the recipient can mark the notification as read.
+- **Request** — UUID `notificationId` path parameter. No body.
+- **Response** — HTTP 200, including when the notification is already read.
+- **Errors** — HTTP 400 for an invalid UUID, HTTP 401 for missing authentication, and HTTP 404 when the notification is missing or belongs to a different client.
+
+  ```json
+  {
+    "code": "0",
+    "message": "Success",
+    "time": "2026-11-27T09:02:00"
+  }
+  ```
 

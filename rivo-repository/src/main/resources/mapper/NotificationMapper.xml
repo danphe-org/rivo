@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.danphe.rivo.repository.internal.notification.NotificationMapper">
+
+    <sql id="ownedNotifications">
+        client_user_id = #{clientUserId}::uuid AND active AND NOT deleted
+    </sql>
+
+    <sql id="searchFilter">
+        <include refid="ownedNotifications"/>
+        <if test="filter.unreadOnly">
+            AND status = 'UNREAD'
+        </if>
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO client.notification_history (
+            id, client_user_id, title, body, reference_id, reference_type, created_by, last_modified_by
+        ) VALUES (
+            #{id}::uuid, #{clientUserId}::uuid, #{title}, #{body}, #{referenceId}::uuid,
+            #{referenceType}, #{createdBy}, #{createdBy}
+        )
+    </insert>
+
+    <select id="search" resultType="com.danphe.rivo.common.notification.NotificationDomain">
+        SELECT id::text AS id, title, body, status, reference_id::text AS reference_id,
+               reference_type, created_on
+        FROM client.notification_history
+        WHERE <include refid="searchFilter"/>
+        ORDER BY created_on DESC, id DESC
+        LIMIT #{filter.pageSize} OFFSET #{filter.offset}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*)
+        FROM client.notification_history
+        WHERE <include refid="searchFilter"/>
+    </select>
+
+    <select id="exists" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM client.notification_history
+            WHERE <include refid="ownedNotifications"/> AND id = #{id}::uuid
+        )
+    </select>
+
+    <update id="markRead">
+        UPDATE client.notification_history
+        SET status = 'READ', last_modified_by = #{clientUserId}, last_modified_on = NOW(),
+            version = version + 1
+        WHERE <include refid="ownedNotifications"/> AND id = #{id}::uuid AND status = 'UNREAD'
+    </update>
+</mapper>

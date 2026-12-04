@@ -5,7 +5,9 @@ import com.danphe.rivo.common.library.base.service.api.UseCase;
 import com.danphe.rivo.common.library.util.string.StringUtils;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain;
+import com.danphe.rivo.common.notification.NotificationDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
+import com.danphe.rivo.repository.api.NotificationRepository;
 import com.danphe.rivo.repository.api.OpponentMatchRepository;
 import java.util.Optional;
 
@@ -14,17 +16,24 @@ public class OpponentResponseAddUseCase
 
   public record Request(String requestId, String actorId) {}
 
+  private record ValidatedResponse(String ownerId, Optional<MatchRequestResponseDomain> existing) {}
+
   private final MatchRequestRepository requests;
   private final OpponentMatchRepository opponents;
+  private final NotificationRepository notifications;
 
-  public OpponentResponseAddUseCase(MatchRequestRepository requests, OpponentMatchRepository opponents) {
+  public OpponentResponseAddUseCase(
+      MatchRequestRepository requests, OpponentMatchRepository opponents,
+      NotificationRepository notifications) {
     this.requests = requests;
     this.opponents = opponents;
+    this.notifications = notifications;
   }
 
   @Override
   public MatchRequestResponseDomain execute(Request input) {
-    Optional<MatchRequestResponseDomain> existing = validate(input);
+    ValidatedResponse validated = validate(input);
+    Optional<MatchRequestResponseDomain> existing = validated.existing();
     if (existing.isPresent()) {
       return existing.get();
     }
@@ -35,10 +44,13 @@ public class OpponentResponseAddUseCase
     response.setResponderId(input.actorId());
     response.setCreatedBy(input.actorId());
     opponents.insertResponse(response);
-    return opponents.findResponseById(input.requestId(), response.getId()).orElseThrow();
+    MatchRequestResponseDomain created =
+        opponents.findResponseById(input.requestId(), response.getId()).orElseThrow();
+    notifyOwner(validated.ownerId(), created);
+    return created;
   }
 
-  private Optional<MatchRequestResponseDomain> validate(Request input) {
+  private ValidatedResponse validate(Request input) {
     MatchRequestDomain request =
         OpponentRequestRules.requireOpponentRequest(requests.findByIdForUpdate(input.requestId()));
     if (input.actorId().equals(request.getRequestedBy())) {
@@ -50,6 +62,18 @@ public class OpponentResponseAddUseCase
     if (existing.isEmpty()) {
       OpponentRequestRules.requireOpen(request);
     }
-    return existing;
+    return new ValidatedResponse(request.getRequestedBy(), existing);
+  }
+
+  private void notifyOwner(String ownerId, MatchRequestResponseDomain response) {
+    NotificationDomain notification = new NotificationDomain();
+    notification.setId(StringUtils.generateUUID());
+    notification.setClientUserId(ownerId);
+    notification.setTitle("New match join request");
+    notification.setBody(response.getResponderName() + " requested to join your match.");
+    notification.setReferenceId(response.getMatchRequestId());
+    notification.setReferenceType("MATCH_REQUEST");
+    notification.setCreatedBy(response.getResponderId());
+    notifications.insert(notification);
   }
 }
