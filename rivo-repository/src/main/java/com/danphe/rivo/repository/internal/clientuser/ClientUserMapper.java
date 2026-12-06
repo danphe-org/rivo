@@ -15,6 +15,11 @@ public interface ClientUserMapper {
 
   int delete(ClientUserEntity entity);
 
+  Boolean findWhatsAppSharingEnabled(@Param("id") String id);
+
+  int updateWhatsAppSharing(
+      @Param("id") String id, @Param("enabled") boolean enabled, @Param("phone") String phone);
+
   ClientUserEntity findById(@Param("id") String id);
 
   ClientUserEntity findByEmail(@Param("email") String email);

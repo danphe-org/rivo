@@ -70,6 +70,16 @@ public class ClientUserRepositoryImpl implements ClientUserRepository {
   }
 
   @Override
+  public Optional<Boolean> findWhatsAppSharingEnabled(String userId) {
+    return Optional.ofNullable(mapper.findWhatsAppSharingEnabled(userId));
+  }
+
+  @Override
+  public int updateWhatsAppSharing(String userId, boolean enabled, String phone) {
+    return mapper.updateWhatsAppSharing(userId, enabled, phone);
+  }
+
+  @Override
   public int delete(UserDomain domain) {
     if (domain.getDeletedOn() == null) {
       domain.setDeletedOn(LocalDateTime.now());

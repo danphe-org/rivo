@@ -439,6 +439,34 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
 
 ---
 
+### 4.5 WhatsApp Sharing Preference
+
+- **Authority** — `AUTHENTICATED`. Each player can read or update their own choice.
+- **Read** — `GET /api/client/users/me/whatsapp-sharing`. No request body.
+- **Update** — `PUT /api/client/users/me/whatsapp-sharing`. Send `enabled` as a required boolean. When enabling, send `phone` as the exact string from the player's current profile that they agreed to share. To withdraw consent, send `{"enabled": false}`.
+- **Enable request example**:
+
+  ```json
+  {"enabled": true, "phone": "+9779800000000"}
+  ```
+
+- **Read and update response** — HTTP 200 with the current preference:
+
+  ```json
+  {
+    "code": "0",
+    "message": "Success",
+    "data": {"enabled": true},
+    "time": "2026-11-27T09:06:00"
+  }
+  ```
+
+- Sharing starts off for existing and new accounts. Changing or clearing the profile phone number turns it off.
+- Enable the preference only after the player explicitly agrees to share the displayed number with confirmed opponents who have also opted in. This endpoint stores permission only. Phone ownership verification and contact delivery are outside this endpoint.
+- HTTP 400 indicates an invalid request or that the supplied number no longer matches the profile. HTTP 404 indicates an unavailable profile.
+
+---
+
 ## 5. Match Requests (`/api/client/match-requests`)
 
 Used by customers/players to find opponents or teammates for sports and gaming sessions.

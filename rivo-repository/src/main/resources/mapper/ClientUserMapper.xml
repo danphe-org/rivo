@@ -162,6 +162,17 @@
             <if test="name != null">name = #{name},</if>
             <if test="email != null">email = #{email},</if>
             <if test="password != null">password = #{password},</if>
+            <choose>
+                <when test="(active != null and !active) or (deleted != null and deleted)">
+                    whatsapp_sharing_consented_on = NULL,
+                </when>
+                <when test="phone != null">
+                    whatsapp_sharing_consented_on = CASE
+                        WHEN phone IS DISTINCT FROM #{phone} THEN NULL
+                        ELSE whatsapp_sharing_consented_on
+                    END,
+                </when>
+            </choose>
             <if test="phone != null">phone = #{phone},</if>
             <if test="verified != null">verified = #{verified},</if>
             <if test="lastModifiedOn != null">last_modified_on = #{lastModifiedOn},</if>
@@ -176,10 +187,30 @@
         WHERE id = #{id}::uuid
     </update>
 
+    <select id="findWhatsAppSharingEnabled" resultType="java.lang.Boolean">
+        SELECT whatsapp_sharing_consented_on IS NOT NULL
+        FROM client.client_users
+        WHERE id = #{id}::uuid AND active = true AND deleted = false
+    </select>
+
+    <update id="updateWhatsAppSharing">
+        UPDATE client.client_users
+        SET whatsapp_sharing_consented_on =
+        <choose>
+            <when test="enabled">COALESCE(whatsapp_sharing_consented_on, CURRENT_TIMESTAMP)</when>
+            <otherwise>NULL</otherwise>
+        </choose>
+        WHERE id = #{id}::uuid AND active = true AND deleted = false
+        <if test="enabled">
+            AND phone = #{phone}
+        </if>
+    </update>
+
     <update id="delete">
         UPDATE client.client_users
         SET deleted = true,
             active = false,
+            whatsapp_sharing_consented_on = NULL,
             deleted_on = #{deletedOn},
             deleted_by = #{deletedBy}
         WHERE id = #{id}::uuid

@@ -2,8 +2,10 @@ package com.danphe.rivo.web.client.user;
 
 import com.danphe.rivo.common.library.base.rest.RestResponse;
 import com.danphe.rivo.common.user.UserDomain;
-import com.danphe.rivo.service.api.UserService;
+import com.danphe.rivo.service.api.ClientUserService;
 import com.danphe.rivo.web.client.security.ClientUserPrincipal;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/client/users")
 public class UserController {
 
-  private final UserService userService;
+  private final ClientUserService userService;
 
-  public UserController(@org.springframework.beans.factory.annotation.Qualifier("clientUserService") UserService userService) {
+  public UserController(@Qualifier("clientUserService") ClientUserService userService) {
     this.userService = userService;
   }
 
@@ -37,6 +39,23 @@ public class UserController {
     UserDomain user = userService.getById(userId, actor);
     return RestResponse.ok(UserResponse.from(user));
   }
+
+  @GetMapping("/me/whatsapp-sharing")
+  public ResponseEntity<?> getWhatsAppSharing(@AuthenticationPrincipal ClientUserPrincipal principal) {
+    boolean enabled = userService.isWhatsAppSharingEnabled(principal.getUser().getId());
+    return RestResponse.ok(new WhatsAppSharingResponse(enabled));
+  }
+
+  @PutMapping("/me/whatsapp-sharing")
+  public ResponseEntity<?> updateWhatsAppSharing(
+      @Valid @RequestBody WhatsAppSharingRequest request,
+      @AuthenticationPrincipal ClientUserPrincipal principal) {
+    boolean enabled = userService.updateWhatsAppSharing(
+        principal.getUser().getId(), request.enabled(), request.phone());
+    return RestResponse.ok(new WhatsAppSharingResponse(enabled));
+  }
+
+  public record WhatsAppSharingResponse(boolean enabled) {}
 
   @GetMapping("/{userId}")
   public ResponseEntity<?> getById(
