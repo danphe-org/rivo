@@ -792,6 +792,29 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Response** — HTTP 200 with the same confirmed match envelope and fields as the example in section 5.8.
 - **Errors** — HTTP 400 for an invalid UUID, HTTP 403 for anyone outside the match, or HTTP 404 if no confirmed match exists.
 
+### 5.10 Open a Confirmed Opponent Chat on WhatsApp
+
+- **Authority** — `AUTHENTICATED`. Only the creator of the confirmed opponent match can use these endpoints.
+- **Availability** — `GET /api/client/match-requests/{requestId}/match/whatsapp`. No request body. HTTP 200 with `data.available` as a boolean, with no contact information in this response.
+- **Open draft** — `POST /api/client/match-requests/{requestId}/match/whatsapp`. No request body. Checks both players' current sharing consent again and uses only the selected opponent recorded on the confirmed match. The recipient's profile number must include a country code in international format.
+- **Response example** — HTTP 200:
+
+  ```json
+  {
+    "code": "0",
+    "message": "Success",
+    "data": {
+      "available": true,
+      "url": "https://wa.me/9779800000000?text=Hi%21%20I%20accepted%20your%20request%20to%20play%20on%20Rivo.%20Our%20match%20is%20confirmed.%20See%20you%20there%21"
+    },
+    "time": "2026-11-27T09:06:00"
+  }
+  ```
+
+- When unavailable, the POST returns `{"available": false, "url": null}` in `data`. Both responses use `Cache-Control: no-store`. The URL contains the opponent's phone number. Open it only on the creator's explicit action and keep it out of logs, analytics, and persistent storage.
+- WhatsApp opens with a draft. The creator sends it in WhatsApp.
+- HTTP 400 indicates an invalid UUID, HTTP 403 means the authenticated user is outside the permitted creator role for that match, and HTTP 404 means there is no confirmed match.
+
 ## 6. Categories (`/api/client/categories`)
 
 Provides predefined sports, gaming, and activity categories for categorizing match requests and events, linking directly to master data items (games/activities).

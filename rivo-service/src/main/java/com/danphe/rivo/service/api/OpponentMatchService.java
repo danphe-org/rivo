@@ -13,4 +13,8 @@ public interface OpponentMatchService {
   ConfirmedMatchDomain accept(String requestId, String responseId, String actorId);
 
   ConfirmedMatchDomain getMatch(String requestId, String actorId);
+
+  WhatsAppHandoff getWhatsAppHandoff(String requestId, String actorId, boolean includeLink);
+
+  record WhatsAppHandoff(boolean available, String url) {}
 }

@@ -7,6 +7,7 @@ import com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain;
 import com.danphe.rivo.service.api.OpponentMatchService;
 import com.danphe.rivo.web.client.security.ClientUserPrincipal;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -61,6 +62,25 @@ public class OpponentMatchController {
     var match = service.getMatch(requestId.toString(), principal.getUser().getId());
     return RestResponse.ok(ConfirmedMatchDto.from(match));
   }
+
+  @GetMapping("/match/whatsapp")
+  public ResponseEntity<?> getWhatsAppAvailability(
+      @PathVariable UUID requestId,
+      @AuthenticationPrincipal ClientUserPrincipal principal) {
+    var handoff = service.getWhatsAppHandoff(requestId.toString(), principal.getUser().getId(), false);
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        .body(RestResponse.of(new WhatsAppAvailability(handoff.available())));
+  }
+
+  @PostMapping("/match/whatsapp")
+  public ResponseEntity<?> openWhatsApp(
+      @PathVariable UUID requestId,
+      @AuthenticationPrincipal ClientUserPrincipal principal) {
+    var handoff = service.getWhatsAppHandoff(requestId.toString(), principal.getUser().getId(), true);
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(RestResponse.of(handoff));
+  }
+
+  public record WhatsAppAvailability(boolean available) {}
 
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
   public ResponseEntity<?> handleInvalidId(MethodArgumentTypeMismatchException exception) {

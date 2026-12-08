@@ -50,6 +50,25 @@
         WHERE match_request_id = #{requestId}::uuid AND NOT deleted AND active
     </select>
 
+    <select id="findConsentingOpponentPhone" resultType="string">
+        SELECT opponent.phone
+        FROM client.matches match
+        JOIN client.match_requests request ON request.id = match.match_request_id
+        JOIN client.client_users requester ON requester.id = match.requester_id
+        JOIN client.client_users opponent ON opponent.id = match.opponent_id
+        WHERE match.match_request_id = #{requestId}::uuid
+          AND match.requester_id = #{requesterId}::uuid
+          AND request.requested_by = requester.id
+          AND request.status = 'MATCHED'
+          AND match.active AND NOT match.deleted
+          AND request.active AND NOT request.deleted
+          AND requester.active AND NOT requester.deleted
+          AND opponent.active AND NOT opponent.deleted
+          AND requester.whatsapp_sharing_consented_on IS NOT NULL
+          AND opponent.whatsapp_sharing_consented_on IS NOT NULL
+          AND opponent.phone ~ '^[+][1-9][0-9]{6,14}$'
+    </select>
+
     <insert id="insertMatch">
         INSERT INTO client.matches (
             id, match_request_id, accepted_response_id, requester_id, opponent_id, created_by, last_modified_by
