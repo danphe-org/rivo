@@ -11,6 +11,7 @@
         <result property="email"          column="email"/>
         <result property="password"       column="password"/>
         <result property="phone"          column="phone"/>
+        <result property="avatarId"       column="avatar_id"/>
         <result property="verified"       column="verified"/>
         <result property="createdOn"      column="created_on"        javaType="java.time.LocalDateTime"/>
         <result property="createdBy"      column="created_by"/>
@@ -42,7 +43,7 @@
     </resultMap>
 
     <sql id="baseColumns">
-        id, name, email, password, phone, verified,
+        id, name, email, password, phone, verified, avatar_id,
         created_on, created_by, last_modified_on, last_modified_by,
         deleted_on, deleted_by, active, deleted, remark, version
     </sql>
@@ -146,11 +147,11 @@
 
     <insert id="insert">
         INSERT INTO client.client_users (
-            id, name, email, password, phone, verified,
+            id, name, email, password, phone, verified, avatar_id,
             created_on, created_by, last_modified_on, last_modified_by,
             active, deleted, remark, version
         ) VALUES (
-            #{id}::uuid, #{name}, #{email}, #{password}, #{phone}, #{verified},
+            #{id}::uuid, #{name}, #{email}, #{password}, #{phone}, #{verified}, #{avatarId},
             #{createdOn}, #{createdBy}, #{lastModifiedOn}, #{lastModifiedBy},
             #{active}, #{deleted}, #{remark}, #{version}
         )
@@ -174,6 +175,9 @@
                 </when>
             </choose>
             <if test="phone != null">phone = #{phone},</if>
+            <if test="avatarId != null">
+                avatar_id = NULLIF(#{avatarId}, 'initials'),
+            </if>
             <if test="verified != null">verified = #{verified},</if>
             <if test="lastModifiedOn != null">last_modified_on = #{lastModifiedOn},</if>
             <if test="lastModifiedBy != null">last_modified_by = #{lastModifiedBy},</if>

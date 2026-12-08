@@ -384,7 +384,7 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
 - **Method**: `GET`
 - **Path**: `/api/client/auth/me`
-- **Response**: `200 OK` (`UserResponse`)
+- **Response**: `200 OK` (`UserResponse`). Client profile and authentication responses include the optional string `avatarId` when an illustrated avatar has been selected. Omitted `avatarId` means the app should display initials.
 
 ---
 
@@ -430,14 +430,30 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
     "name": "Jane Doe Updated",
     "email": "jane.updated@example.com",
     "password": "NewSecurePassword123!",
-    "phone": "+1987654321"
+    "phone": "+1987654321",
+    "avatarId": "basketball"
   }
   ```
+- **Avatar choice** — `avatarId` is optional. Supported values are `football`, `basketball`, `badminton`, `running`, `volleyball`, `cricket`, `tennis`, `cycling`, and `gaming`. Use `initials` to clear the selection. Omitting the field or sending null preserves the existing choice. An unsupported value returns HTTP 400.
 - **Restrictions**: Client users cannot update `role` or `active` status.
 - **Authorization & Usecase Validation**: Client users can **only update their own data**. Attempting to update another user returns `403 Forbidden` (`"Access denied: You can only update your own profile"`).
 - **Response**: `200 OK` (`UserResponse`)
 
 ---
+
+Example response after an avatar is selected. Remaining profile fields are omitted here for brevity.
+
+```json
+{
+  "code": "0",
+  "message": "Success",
+  "data": {
+    "name": "Jane Doe Updated",
+    "avatarId": "basketball"
+  },
+  "time": "2026-12-08T09:06:00"
+}
+```
 
 ### 4.5 WhatsApp Sharing Preference
 

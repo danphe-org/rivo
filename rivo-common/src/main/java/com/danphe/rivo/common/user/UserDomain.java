@@ -28,6 +28,7 @@ public class UserDomain extends AbstractDomain {
   private String password;
 
   private String phone;
+  private String avatarId;
 
   @Builder.Default
   private Boolean verified = false;

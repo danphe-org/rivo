@@ -69,11 +69,12 @@ public class UserController {
   @PutMapping("/{userId}")
   public ResponseEntity<?> updateById(
       @PathVariable String userId,
-      @RequestBody UserRequest request,
+      @Valid @RequestBody UserRequest request,
       @AuthenticationPrincipal ClientUserPrincipal principal) {
     UserDomain actor = principal != null ? principal.getUser() : null;
     UserDomain domain = request.toDomain();
     domain.setId(userId);
+    domain.setAvatarId(request.avatarId());
     UserDomain updated = userService.update(domain, actor);
     return RestResponse.ok(UserResponse.from(updated));
   }
