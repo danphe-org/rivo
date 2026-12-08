@@ -435,7 +435,7 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
   }
   ```
 - **Avatar choice** — `avatarId` is optional. Supported values are `football`, `basketball`, `badminton`, `running`, `volleyball`, `cricket`, `tennis`, `cycling`, and `gaming`. Use `initials` to clear the selection. Omitting the field or sending null preserves the existing choice. An unsupported value returns HTTP 400.
-- **Restrictions**: Client users cannot update `role` or `active` status.
+- **Profile-only update** — Existing role assignments, account status, and verification status are preserved.
 - **Authorization & Usecase Validation**: Client users can **only update their own data**. Attempting to update another user returns `403 Forbidden` (`"Access denied: You can only update your own profile"`).
 - **Response**: `200 OK` (`UserResponse`)
 

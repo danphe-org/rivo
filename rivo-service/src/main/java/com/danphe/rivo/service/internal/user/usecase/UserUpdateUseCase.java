@@ -9,13 +9,12 @@ import com.danphe.rivo.common.library.base.exception.NotFoundException;
 import com.danphe.rivo.common.library.util.string.StringUtils;
 import com.danphe.rivo.common.modules.SystemModules;
 import com.danphe.rivo.common.user.UserDomain;
-import com.danphe.rivo.common.user.UserRole;
 import com.danphe.rivo.common.user.UserRoleDomain;
+import com.danphe.rivo.repository.api.ClientUserRepository;
 import com.danphe.rivo.repository.api.UserRepository;
 import com.danphe.rivo.repository.api.UserRoleRepository;
 import com.danphe.rivo.service.internal.user.PasswordValidator;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -32,6 +31,15 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
   private final UserRoleRepository userRoleRepository;
   private final PasswordEncoder passwordEncoder;
   private final UserDomain actor;
+
+  public UserUpdateUseCase(
+      EntityConverter converter,
+      AbstractDao auditDao,
+      ClientUserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      UserDomain actor) {
+    this(converter, auditDao, userRepository, null, passwordEncoder, actor);
+  }
 
   public UserUpdateUseCase(
       EntityConverter converter,
@@ -60,7 +68,8 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
       if (!req.getId().equalsIgnoreCase(actor.getId())) {
         throw new ForbiddenException("Access denied: You can only update your own data");
       }
-      if (req.getRole() != null && !req.getRole().equalsIgnoreCase(oldUser.getRole())) {
+      if (userRoleRepository != null && req.getRole() != null
+          && !req.getRole().equalsIgnoreCase(oldUser.getRole())) {
         throw new ForbiddenException("Non-system users cannot change user roles");
       }
       if (req.isActive() != oldUser.isActive()) {
@@ -128,6 +137,12 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
       domain.setPassword(oldDomain.getPassword());
     }
 
+    if (userRoleRepository == null) {
+      domain.setRoles(oldDomain.getRoles());
+      domain.setVerified(oldDomain.getVerified());
+      return;
+    }
+
     if (domain.getRole() == null || domain.getRole().isBlank()) {
       domain.setRole(oldDomain.getRole());
     } else {
@@ -143,7 +158,7 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
   protected int update(UserDomain domain) {
     int count = this.userRepository.update(domain);
 
-    if (domain.getRole() != null) {
+    if (userRoleRepository != null && domain.getRole() != null) {
       List<UserRoleDomain> roles = userRoleRepository.findByUserId(domain.getId());
       if (roles.isEmpty()) {
         UserRoleDomain ur = new UserRoleDomain();

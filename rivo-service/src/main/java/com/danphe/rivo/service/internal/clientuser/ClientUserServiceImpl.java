@@ -8,7 +8,6 @@ import com.danphe.rivo.common.user.UserFilter;
 import com.danphe.rivo.common.user.UserRole;
 import com.danphe.rivo.repository.api.AuditDao;
 import com.danphe.rivo.repository.api.ClientUserRepository;
-import com.danphe.rivo.repository.api.UserRoleRepository;
 import com.danphe.rivo.repository.internal.user.UserEntityConverter;
 import com.danphe.rivo.service.api.ClientUserService;
 import com.danphe.rivo.service.api.OtpService;
@@ -29,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClientUserServiceImpl implements ClientUserService {
 
   private final ClientUserRepository repository;
-  private final UserRoleRepository userRoleRepository;
   private final UserEntityConverter converter;
   private final AuditDao auditDao;
   private final PasswordEncoder passwordEncoder;
@@ -37,13 +35,11 @@ public class ClientUserServiceImpl implements ClientUserService {
 
   public ClientUserServiceImpl(
       @Qualifier("clientUserRepository") ClientUserRepository repository,
-      UserRoleRepository userRoleRepository,
       UserEntityConverter converter,
       AuditDao auditDao,
       PasswordEncoder passwordEncoder,
       OtpService otpService) {
     this.repository = repository;
-    this.userRoleRepository = userRoleRepository;
     this.converter = converter;
     this.auditDao = auditDao;
     this.passwordEncoder = passwordEncoder;
@@ -105,9 +101,10 @@ public class ClientUserServiceImpl implements ClientUserService {
   }
 
   @Override
+  @Transactional
   public UserDomain update(UserDomain domain, UserDomain actor) {
     UserUpdateUseCase useCase = new UserUpdateUseCase(
-        this.converter, this.auditDao, this.repository, this.userRoleRepository, this.passwordEncoder, actor);
+        this.converter, this.auditDao, this.repository, this.passwordEncoder, actor);
     return useCase.execute(domain);
   }
 
