@@ -783,7 +783,7 @@ Full administrative oversight, moderation, creation, update, deletion, and searc
 
 ## 8. Categories (`/api/system/categories`)
 
-Administrative reference endpoints for predefined categories.
+Administrative reference endpoints for categories. The built-in categories are `E_SPORTS` and `SPORTS`.
 
 ### 8.1 List All Categories (`GET /api/system/categories`)
 - **Authority / Permission**: Administrative / System User (🔒 **ROLE_RESTRICTED**: `SYSTEM_USER`, `ADMIN`, `STAFF`)
@@ -808,13 +808,6 @@ Administrative reference endpoints for predefined categories.
         "slug": "sports",
         "description": "Physical outdoor and indoor sports",
         "masterDataCode": "SPORTS_GAMES"
-      },
-      {
-        "code": "TRAVEL",
-        "name": "Travel",
-        "slug": "travel",
-        "description": "Travel, outdoor adventures, and tours",
-        "masterDataCode": "TRAVEL_ACTIVITIES"
       }
     ],
     "time": "2026-11-07T10:55:00.123456"

@@ -7,8 +7,7 @@ import lombok.Getter;
 @JsonFormat(shape = JsonFormat.Shape.OBJECT)
 public enum Category {
   E_SPORTS("E_SPORTS", "E-Sports", "e-sports", "Electronic sports and competitive video gaming", "ESPORTS_GAMES"),
-  SPORTS("SPORTS", "Sports", "sports", "Physical outdoor and indoor sports", "SPORTS_GAMES"),
-  TRAVEL("TRAVEL", "Travel", "travel", "Travel, outdoor adventures, and tours", "TRAVEL_ACTIVITIES");
+  SPORTS("SPORTS", "Sports", "sports", "Physical outdoor and indoor sports", "SPORTS_GAMES");
 
   private final String code;
   private final String name;

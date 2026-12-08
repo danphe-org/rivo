@@ -490,8 +490,8 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 > [!IMPORTANT]
 > **DATABASE MASTER DATA VALIDATION RULE**:
 > All `category` and `game` values provided when creating or updating a match request **MUST exist in the database's master data** (`system.master_data` and `system.master_data_items`) created by system users:
-> 1. **`category` validation**: Must match an active category in master data (e.g. `SPORTS`, `E_SPORTS`, `TRAVEL`, or any custom category added by system admins). Matches by code, title, or UUID.
-> 2. **`game` validation**: Must match an active game/activity defined under that specific category in master data (e.g. `Futsal` under `SPORTS`; `Valorant` under `E_SPORTS`; `Hiking` under `TRAVEL`). Cross-category submissions (e.g. `category: "SPORTS"` with `game: "Valorant"`) will fail with an HTTP 400 error.
+> 1. **`category` validation**: Must match an active category in master data (e.g. `SPORTS`, `E_SPORTS`, or any custom category added by system admins). Matches by code, title, or UUID.
+> 2. **`game` validation**: Must match an active game/activity defined under that specific category in master data (e.g. `Futsal` under `SPORTS`; `Valorant` under `E_SPORTS`). Cross-category submissions (e.g. `category: "SPORTS"` with `game: "Valorant"`) will fail with an HTTP 400 error.
 > 3. Frontend applications should always populate Category and Game selectors dynamically from the Master Data / Categories APIs (`GET /api/client/categories/tree` or `GET /api/client/categories/{code}/items`).
 
 ### 5.1 Create Match Request (`POST /api/client/match-requests`)
@@ -513,7 +513,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   }
   ```
 - **Fields & Validations (`MatchRequestCreateDto`)**:
-  - `category`: string, **required**, `@Size(max = 100)`. Must exist in DB master data under `CATEGORY` (e.g. `"SPORTS"`, `"E_SPORTS"`, `"TRAVEL"`).
+  - `category`: string, **required**, `@Size(max = 100)`. Must exist in DB master data under `CATEGORY` (e.g. `"SPORTS"`, `"E_SPORTS"`).
   - `game`: string, **required**, `@NotBlank`, `@Size(max = 100)`. Must be a valid active game/activity in DB master data under the selected `category`.
   - `requestType`: string, **required**, `@NotNull`, `@Pattern("OPPONENT|TEAMMATE")`
   - `message`: string, optional, `@Size(max = 2000)`
@@ -841,7 +841,8 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
 - **Path**: `/api/client/categories`
 - **Query Parameters**:
   - `includeItems` (boolean, optional, default: `false`): If `true`, returns all items (games/activities) nested inside each category.
-- **Description**: Returns all available categories (`E_SPORTS`, `SPORTS`, `TRAVEL`).
+- **Description**: Returns available categories. The built-in categories are `E_SPORTS` and `SPORTS`.
+- Existing Travel match records retain their category. Travel is unavailable for new matches.
 - **Response**: `200 OK`
   ```json
   {
@@ -861,13 +862,6 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
         "slug": "sports",
         "description": "Physical outdoor and indoor sports",
         "masterDataCode": "SPORTS_GAMES"
-      },
-      {
-        "code": "TRAVEL",
-        "name": "Travel",
-        "slug": "travel",
-        "description": "Travel, outdoor adventures, and tours",
-        "masterDataCode": "TRAVEL_ACTIVITIES"
       }
     ],
     "time": "2026-11-07T10:55:00.123456"
@@ -982,47 +976,6 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
             "active": true
           }
         ]
-      },
-      {
-        "code": "TRAVEL",
-        "name": "Travel",
-        "slug": "travel",
-        "description": "Travel, outdoor adventures, and tours",
-        "masterDataCode": "TRAVEL_ACTIVITIES",
-        "items": [
-          {
-            "id": "c4000000-0000-0000-0000-000000000003",
-            "masterDataId": "b1000000-0000-0000-0000-000000000004",
-            "title": "Camping",
-            "code": "CAMPING",
-            "description": "Outdoor camping and night stargazing",
-            "active": true
-          },
-          {
-            "id": "c4000000-0000-0000-0000-000000000004",
-            "masterDataId": "b1000000-0000-0000-0000-000000000004",
-            "title": "Cycling",
-            "code": "CYCLING",
-            "description": "Road and mountain biking trips",
-            "active": true
-          },
-          {
-            "id": "c4000000-0000-0000-0000-000000000001",
-            "masterDataId": "b1000000-0000-0000-0000-000000000004",
-            "title": "Hiking",
-            "code": "HIKING",
-            "description": "Day hikes and hill trails",
-            "active": true
-          },
-          {
-            "id": "c4000000-0000-0000-0000-000000000002",
-            "masterDataId": "b1000000-0000-0000-0000-000000000004",
-            "title": "Trekking",
-            "code": "TREKKING",
-            "description": "Multi-day mountain and trail expeditions",
-            "active": true
-          }
-        ]
       }
     ],
     "time": "2026-11-07T10:55:00.123456"
@@ -1054,7 +1007,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
 - **Authority / Permission**: Public (🌐 **PUBLIC**)
 - **Method**: `GET`
 - **Path**: `/api/client/categories/{code}/items`
-- **Path Parameters**: `code` (string, category code or slug e.g. `SPORTS`, `sports`, `e-sports`, `travel`)
+- **Path Parameters**: `code` (string, category code or slug e.g. `SPORTS`, `sports`, `e-sports`)
 - **Description**: Returns all games or activities under that category.
 - **Response**: `200 OK`
   ```json
@@ -1163,7 +1116,7 @@ Read-only reference endpoints for retrieving system master data headers and thei
 - **Authority / Permission**: Public (🌐 **PUBLIC**)
 - **Method**: `GET`
 - **Path**: `/api/client/master-data/code/{code}`
-- **Path Parameters**: `code` (string e.g. `CATEGORY`, `SPORTS_GAMES`, `ESPORTS_GAMES`, `TRAVEL_ACTIVITIES`)
+- **Path Parameters**: `code` (string e.g. `CATEGORY`, `SPORTS_GAMES`, `ESPORTS_GAMES`)
 - **Response**: `200 OK`
   ```json
   {
@@ -1185,7 +1138,7 @@ Read-only reference endpoints for retrieving system master data headers and thei
 - **Authority / Permission**: Public (🌐 **PUBLIC**)
 - **Method**: `GET`
 - **Path**: `/api/client/master-data/code/{code}/items`
-- **Path Parameters**: `code` (string e.g. `SPORTS_GAMES`, `ESPORTS_GAMES`, `TRAVEL_ACTIVITIES`, `CATEGORY`)
+- **Path Parameters**: `code` (string e.g. `SPORTS_GAMES`, `ESPORTS_GAMES`, `CATEGORY`)
 - **Description**: Directly fetches all active items belonging to the given master data code without needing the UUID.
 - **Response**: `200 OK`
   ```json
@@ -1281,15 +1234,15 @@ When building match creation and filtering interfaces (e.g. Create Match / Chall
    - Call `GET /api/client/categories/tree` (or `GET /api/client/categories?includeItems=true`).
    - The backend dynamically queries `system.master_data` and `system.master_data_items` in the database, returning every active category and all its configured games/activities.
    - Store the response in global state (Redux, Pinia, Zustand, React Context).
-   - Use `data[i].name` for category tabs/dropdowns (`Sports`, `E-Sports`, `Travel`, or newly created categories).
-   - When a category is selected, instantly display its `data[i].items` (`Futsal`, `Valorant`, `Hiking`, etc.) without an extra network call!
+   - Use `data[i].name` for category tabs/dropdowns (`Sports`, `E-Sports`, or newly created categories).
+   - When a category is selected, instantly display its `data[i].items` (`Futsal`, `Valorant`, etc.) without an extra network call!
 
 2. **Option 2: Dependent Dropdown Dynamic Fetching**:
    - Call `GET /api/client/categories` on mount to populate the Category selector.
    - When user selects `SPORTS`, trigger `GET /api/client/categories/SPORTS/items` (or `GET /api/client/master-data/code/SPORTS_GAMES/items`) to populate the Game selector.
 
 3. **Submitting to Create Match Request (`POST /api/client/match-requests`)**:
-   - Send `category`: e.g. `"SPORTS"` (or `"E_SPORTS"`, `"TRAVEL"`, or any custom category code).
+   - Send `category`: e.g. `"SPORTS"` (or `"E_SPORTS"` or any custom category code).
    - Send `game`: Selected item's title or code (e.g. `"Futsal"` or `"FUTSAL"`).
    - Send `location`: e.g. `"Dhanyenthar Futsal, Kathmandu"`.
    - Send `playersNeeded`: integer e.g. `2` (when searching for teammates).
