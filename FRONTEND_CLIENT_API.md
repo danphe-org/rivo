@@ -507,6 +507,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
     "requestType": "TEAMMATE",
     "message": "Looking for 2 players to join our futsal team tonight!",
     "time": "2026-11-08T19:00:00",
+    "durationMinutes": 60,
     "location": "Dillibazar Futsal Arena, Kathmandu",
     "playersNeeded": 2,
     "urgent": true
@@ -518,6 +519,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   - `requestType`: string, **required**, `@NotNull`, `@Pattern("OPPONENT|TEAMMATE")`
   - `message`: string, optional, `@Size(max = 2000)`
   - `time`: string (ISO 8601 local date-time). Required for `OPPONENT` and must be at least six hours ahead of the server's current local time. Optional for `TEAMMATE`.
+  - `durationMinutes`: optional integer from 1 to 1440. Requires a start time. The estimated end is the start time plus this duration.
   - `location`: string, optional, `@Size(max = 255)`
   - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players wanted when `requestType` is `TEAMMATE` (defaults to 1 if omitted). Ignored/null for `OPPONENT` requests. Also accepts `playersCount` and `numberOfPlayers`.
   - `urgent`: boolean, optional (defaults to `false`)
@@ -563,6 +565,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
       "game": "Futsal",
       "message": "Looking for 2 players to join our futsal team tonight!",
       "time": "2026-11-08T19:00:00",
+      "durationMinutes": 60,
       "location": "Dillibazar Futsal Arena, Kathmandu",
       "playersNeeded": 2,
       "urgent": true,
@@ -583,7 +586,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Path**: `/api/client/match-requests/{id}`
 - **Path Parameters**: `id` (UUID string)
 - **Authorization & Visibility Rule**: Users only get to see match requests that are in the future (`time` is in the future or not specified). Only the user who posted/created the request can view their own past match requests. If a user attempts to retrieve another user's past match request, the API responds with `403 Forbidden` (`"Access denied: You cannot view past match requests posted by other users"`). System administrators can view any match request.
-- **Response**: `200 OK` (`MatchRequestResponseDto`)
+- **Response**: `200 OK` (`MatchRequestResponseDto`). Match responses, including search results, include `durationMinutes` only when it is set.
 
 ### 5.3 Update Match Request by ID (`PUT /api/client/match-requests/{id}`)
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
@@ -602,6 +605,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
     "status": "OPEN",
     "message": "Updated match notes: need 2 more players now",
     "time": "2026-11-08T20:00:00",
+    "durationMinutes": 90,
     "location": "Dillibazar Futsal Arena, Kathmandu",
     "playersNeeded": 2,
     "urgent": false
@@ -614,6 +618,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   - `status`: string, optional, `@Pattern("OPEN|MATCHED|FILLED|CANCELLED|COMPLETED")`
   - `message`: string, optional, `@Size(max = 2000)`
   - `time`: string (ISO 8601 local date-time), optional. When rescheduling an `OPPONENT` challenge or switching a request to `OPPONENT`, the resulting time must be at least six hours ahead of the server's current local time. The API returns the same HTTP 400 error as creation if that requirement fails.
+  - `durationMinutes`: optional integer from 1 to 1440 with an existing or supplied start time. Send 0 to clear it. Omitting it or sending null preserves the current duration, including when the start moves.
   - `location`: string, optional, `@Size(max = 255)`
   - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
   - `urgent`: boolean, optional

@@ -33,6 +33,7 @@ public class MatchRequestAddUseCase
     if (MatchRequestType.fromString(req.getRequestType()) == MatchRequestType.OPPONENT) {
       MatchRequestScheduleValidator.validateChallengeTime(req.getTime());
     }
+    MatchRequestScheduleValidator.validateDuration(req.getDurationMinutes(), req.getTime());
     if (masterDataValidator != null) {
       MatchRequestMasterDataValidator.ValidatedResult validated =
           masterDataValidator.validate(req.getCategory(), req.getGame());

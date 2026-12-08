@@ -14,6 +14,7 @@
         <result property="category"         column="category"/>
         <result property="message"          column="message"/>
         <result property="time"             column="time"              javaType="java.time.LocalDateTime"/>
+        <result property="durationMinutes"  column="duration_minutes"/>
         <result property="location"         column="location"/>
         <result property="playersNeeded"    column="players_needed"/>
         <result property="urgent"           column="urgent"/>
@@ -33,7 +34,7 @@
 
     <sql id="selectColumns">
         mr.id, mr.requested_by, mr.request_type, mr.status, mr.game, mr.category, mr.message,
-        mr."time" AS time, mr.location, mr.players_needed, mr.urgent,
+        mr."time" AS time, mr.duration_minutes, mr.location, mr.players_needed, mr.urgent,
         mr.created_on, mr.created_by, mr.last_modified_on, mr.last_modified_by,
         mr.deleted_on, mr.deleted_by, mr.active, mr.deleted, mr.remark, mr.version,
         u.name AS requested_by_name, u.email AS requested_by_email
@@ -198,11 +199,11 @@
 
     <insert id="insert">
         INSERT INTO client.match_requests (
-            id, requested_by, request_type, status, game, category, message, "time", location, players_needed, urgent,
+            id, requested_by, request_type, status, game, category, message, "time", duration_minutes, location, players_needed, urgent,
             created_on, created_by, last_modified_on, last_modified_by,
             active, deleted, remark, version
         ) VALUES (
-            #{id}::uuid, #{requestedBy}::uuid, #{requestType}, #{status}, #{game}, #{category}, #{message}, #{time}, #{location}, #{playersNeeded}, #{urgent},
+            #{id}::uuid, #{requestedBy}::uuid, #{requestType}, #{status}, #{game}, #{category}, #{message}, #{time}, #{durationMinutes,jdbcType=INTEGER}, #{location}, #{playersNeeded}, #{urgent},
             #{createdOn}, #{createdBy}, #{lastModifiedOn}, #{lastModifiedBy},
             #{active}, #{deleted}, #{remark}, #{version}
         )
@@ -217,6 +218,7 @@
             <if test="category != null">category = #{category},</if>
             <if test="message != null">message = #{message},</if>
             <if test="time != null">"time" = #{time},</if>
+            duration_minutes = #{durationMinutes,jdbcType=INTEGER},
             <if test="location != null">location = #{location},</if>
             <if test="playersNeeded != null">players_needed = #{playersNeeded},</if>
             urgent = #{urgent},

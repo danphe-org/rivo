@@ -20,6 +20,7 @@ public class MatchRequestEntityConverter
     entity.setCategory(domain.getCategory());
     entity.setMessage(domain.getMessage());
     entity.setTime(domain.getTime());
+    entity.setDurationMinutes(domain.getDurationMinutes());
     entity.setLocation(domain.getLocation());
     entity.setPlayersNeeded(domain.getPlayersNeeded());
     entity.setUrgent(domain.isUrgent());
@@ -40,6 +41,7 @@ public class MatchRequestEntityConverter
     domain.setCategory(entity.getCategory());
     domain.setMessage(entity.getMessage());
     domain.setTime(entity.getTime());
+    domain.setDurationMinutes(entity.getDurationMinutes());
     domain.setLocation(entity.getLocation());
     domain.setPlayersNeeded(entity.getPlayersNeeded());
     domain.setUrgent(entity.isUrgent());

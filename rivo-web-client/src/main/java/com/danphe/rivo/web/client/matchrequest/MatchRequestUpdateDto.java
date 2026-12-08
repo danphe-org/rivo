@@ -26,6 +26,10 @@ public record MatchRequestUpdateDto(
 
     LocalDateTime time,
 
+    @Min(value = 0, message = "Duration must be at least 0 minutes")
+    @Max(value = 1440, message = "Duration cannot exceed 24 hours")
+    Integer durationMinutes,
+
     @Size(max = 255, message = "Location cannot exceed 255 characters")
     String location,
 
@@ -45,6 +49,7 @@ public record MatchRequestUpdateDto(
     domain.setCategory(category);
     domain.setMessage(message);
     domain.setTime(time);
+    domain.setDurationMinutes(durationMinutes);
     domain.setLocation(location);
     domain.setPlayersNeeded(playersNeeded);
     if (urgent != null) {

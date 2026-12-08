@@ -55,11 +55,12 @@ public class MatchRequestUpdateUseCase
     MatchRequestType updatedType = req.getRequestType() == null
         ? existingType : MatchRequestType.fromString(req.getRequestType());
     validateOpponentTransition(req, existingType, updatedType);
+    LocalDateTime updatedTime = req.getTime() == null ? existing.getTime() : req.getTime();
     boolean rescheduled = req.getTime() != null && !req.getTime().equals(existing.getTime());
     if (updatedType == MatchRequestType.OPPONENT && (existingType != updatedType || rescheduled)) {
-      LocalDateTime updatedTime = req.getTime() == null ? existing.getTime() : req.getTime();
       MatchRequestScheduleValidator.validateChallengeTime(updatedTime);
     }
+    MatchRequestScheduleValidator.validateDuration(req.getDurationMinutes(), updatedTime);
 
     String categoryToValidate = req.getCategory() != null ? req.getCategory() : existing.getCategory();
     String gameToValidate = req.getGame() != null ? req.getGame() : existing.getGame();
@@ -141,6 +142,11 @@ public class MatchRequestUpdateUseCase
     }
     if (domain.getTime() == null) {
       domain.setTime(oldDomain.getTime());
+    }
+    if (domain.getDurationMinutes() == null) {
+      domain.setDurationMinutes(oldDomain.getDurationMinutes());
+    } else if (domain.getDurationMinutes() == 0) {
+      domain.setDurationMinutes(null);
     }
   }
 

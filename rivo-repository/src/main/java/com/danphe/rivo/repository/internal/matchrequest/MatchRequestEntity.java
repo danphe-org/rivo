@@ -18,6 +18,7 @@ public class MatchRequestEntity extends AbstractEntity {
   private String category;
   private String message;
   private LocalDateTime time;
+  private Integer durationMinutes;
   private String location;
   private Integer playersNeeded;
   private boolean urgent;
