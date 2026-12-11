@@ -1042,6 +1042,7 @@ Provides predefined sports, gaming, and activity categories for categorizing mat
 - **Path**: `/api/client/categories/{code}/items`
 - **Path Parameters**: `code` (string, category code or slug e.g. `SPORTS`, `sports`, `e-sports`)
 - **Description**: Returns all games or activities under that category.
+- The Sports catalog includes Futsal (`FUTSAL`).
 - **Response**: `200 OK`
   ```json
   {
