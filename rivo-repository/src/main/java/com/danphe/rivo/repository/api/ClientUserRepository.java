@@ -11,6 +11,10 @@ public interface ClientUserRepository extends UserRepository {
 
   void replacePassword(String id, String passwordHash);
 
+  Optional<UserDomain> lockAccountForDeletionByEmail(String email);
+
+  boolean purgeAccount(String id, String email);
+
   Optional<Boolean> findWhatsAppSharingEnabled(String userId);
 
   int updateWhatsAppSharing(String userId, boolean enabled, String phone);

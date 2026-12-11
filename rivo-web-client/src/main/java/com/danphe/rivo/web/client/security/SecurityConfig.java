@@ -42,7 +42,7 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/client/auth/password/change").authenticated()
                     .requestMatchers("/api/client/auth/**", "/api/client/ping")
                     .permitAll()
-                    .requestMatchers("/api/client/users/register")
+                    .requestMatchers("/api/client/account-deletion", "/api/client/users/register")
                     .permitAll()
                     .requestMatchers("/api/client/categories", "/api/client/categories/**")
                     .permitAll()

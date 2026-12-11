@@ -218,6 +218,50 @@
         WHERE id = #{id}::uuid
     </update>
 
+    <select id="lockAccountForDeletionByEmail" resultMap="clientUserResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM client.client_users
+        WHERE LOWER(email) = LOWER(#{email}) AND deleted = false
+        FOR UPDATE
+    </select>
+
+    <update id="cancelMatchesWithDeletedOpponent">
+        UPDATE client.match_requests AS post
+        SET status = 'CANCELLED', last_modified_on = CURRENT_TIMESTAMP, version = post.version + 1
+        FROM client.matches AS confirmed
+        WHERE post.id = confirmed.match_request_id
+          AND confirmed.opponent_id = #{id}::uuid
+          AND post.status = 'MATCHED'
+          AND post.deleted = false
+    </update>
+
+    <delete id="deleteAccountNotifications">
+        DELETE FROM client.notification_history
+        WHERE client_user_id = #{id}::uuid
+           OR created_by = #{id}
+           OR (reference_type = 'MATCH_REQUEST' AND reference_id IN (
+               SELECT id FROM client.match_requests WHERE requested_by = #{id}::uuid
+           ))
+    </delete>
+
+    <delete id="deleteAccountAudits">
+        DELETE FROM system.audit_logs
+        WHERE entity_key = #{id}
+           OR requested_by = #{id}
+           OR responded_by = #{id}
+           OR entity_key IN (
+               SELECT id::text FROM client.match_requests WHERE requested_by = #{id}::uuid
+           )
+    </delete>
+
+    <delete id="deleteAccountCodes">
+        DELETE FROM client.client_otps WHERE LOWER(identifier) = LOWER(#{email})
+    </delete>
+
+    <delete id="deleteAccount">
+        DELETE FROM client.client_users WHERE id = #{id}::uuid
+    </delete>
+
     <select id="findWhatsAppSharingEnabled" resultType="java.lang.Boolean">
         SELECT whatsapp_sharing_consented_on IS NOT NULL
         FROM client.client_users

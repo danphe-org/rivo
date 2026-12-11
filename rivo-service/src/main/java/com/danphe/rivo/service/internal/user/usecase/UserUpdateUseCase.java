@@ -166,6 +166,9 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
   @Override
   protected int update(UserDomain domain) {
     int count = this.userRepository.update(domain);
+    if (count == 0 && userRepository instanceof ClientUserRepository) {
+      throw new NotFoundException("Profile is unavailable");
+    }
 
     if (userRoleRepository != null && domain.getRole() != null) {
       List<UserRoleDomain> roles = userRoleRepository.findByUserId(domain.getId());

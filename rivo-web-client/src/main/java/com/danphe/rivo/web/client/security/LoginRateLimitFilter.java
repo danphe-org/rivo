@@ -24,7 +24,9 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
   private static final Set<String> PASSWORD_PATHS = Set.of(
       "/api/client/auth/password/reset-code",
       "/api/client/auth/password/reset",
-      "/api/client/auth/password/change");
+      "/api/client/auth/password/change",
+      "/api/client/users/me/delete-account",
+      "/api/client/account-deletion");
   private static final int MAX_ATTEMPTS = 5;
   private static final Duration REFILL_PERIOD = Duration.ofMinutes(1);
 

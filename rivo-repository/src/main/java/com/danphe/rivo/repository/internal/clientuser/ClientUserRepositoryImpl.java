@@ -85,6 +85,20 @@ public class ClientUserRepositoryImpl implements ClientUserRepository {
   }
 
   @Override
+  public Optional<UserDomain> lockAccountForDeletionByEmail(String email) {
+    return Optional.ofNullable(mapper.lockAccountForDeletionByEmail(email)).map(converter::toDomain);
+  }
+
+  @Override
+  public boolean purgeAccount(String id, String email) {
+    mapper.cancelMatchesWithDeletedOpponent(id);
+    mapper.deleteAccountNotifications(id);
+    mapper.deleteAccountAudits(id);
+    mapper.deleteAccountCodes(email);
+    return mapper.deleteAccount(id) == 1;
+  }
+
+  @Override
   public Optional<Boolean> findWhatsAppSharingEnabled(String userId) {
     return Optional.ofNullable(mapper.findWhatsAppSharingEnabled(userId));
   }

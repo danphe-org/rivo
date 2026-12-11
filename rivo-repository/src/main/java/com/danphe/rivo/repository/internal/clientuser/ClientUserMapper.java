@@ -19,6 +19,18 @@ public interface ClientUserMapper {
 
   void replacePassword(@Param("id") String id, @Param("passwordHash") String passwordHash);
 
+  ClientUserEntity lockAccountForDeletionByEmail(@Param("email") String email);
+
+  void cancelMatchesWithDeletedOpponent(@Param("id") String id);
+
+  void deleteAccountNotifications(@Param("id") String id);
+
+  void deleteAccountAudits(@Param("id") String id);
+
+  void deleteAccountCodes(@Param("email") String email);
+
+  int deleteAccount(@Param("id") String id);
+
   int delete(ClientUserEntity entity);
 
   Boolean findWhatsAppSharingEnabled(@Param("id") String id);

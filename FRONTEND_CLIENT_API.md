@@ -471,7 +471,13 @@ Example response after an avatar is selected. Remaining profile fields are omitt
 }
 ```
 
-### 4.5 WhatsApp Sharing Preference
+### 4.5 Account Deletion
+
+- **In app** — `POST /api/client/users/me/delete-account`, authenticated. Send `{"currentPassword":"CurrentPassword123!","confirmed":true}`. The server rechecks the current password and deletes the signed-in account and associated data. HTTP 200 returns `{"code":"0","message":"Success","data":null,"time":"2026-12-11T10:00:00"}`. Clear local credentials and return to sign-in on success. An incorrect password or missing confirmation returns HTTP 400.
+- **Outside the app** — `GET /api/client/account-deletion` serves the public Rivo deletion form. The form submits `POST /api/client/account-deletion` with URL-encoded email, current password and confirmation. It can be used without installing Rivo. Use its deployed HTTPS URL in Google Play Console.
+- Deletion is permanent. Existing sessions can no longer be used. Deletion purges the profile, account verification codes, match posts and responses, related notifications and account audit records. Confirmed posts owned by another player are cancelled if their selected opponent deletes their account.
+
+### 4.6 WhatsApp Sharing Preference
 
 - **Authority** — `AUTHENTICATED`. Each player can read or update their own choice.
 - **Read** — `GET /api/client/users/me/whatsapp-sharing`. No request body.
