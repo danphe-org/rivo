@@ -24,7 +24,7 @@ public class OpponentResponseSearchUseCase
   @Override
   public Page<MatchRequestResponseDomain> execute(Request input) {
     validate(input);
-    return opponents.searchResponses(input.requestId(), input.filter());
+    return opponents.searchResponses(input.requestId(), input.actorId(), input.filter());
   }
 
   private void validate(Request input) {

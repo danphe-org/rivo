@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper">
+
+    <sql id="blockBetween">
+        EXISTS (
+            SELECT 1 FROM client.player_blocks b
+            WHERE (b.blocker_id = ${first} AND b.blocked_id = ${second})
+               OR (b.blocker_id = ${second} AND b.blocked_id = ${first})
+        )
+    </sql>
+
+    <select id="lockPair" resultType="boolean" useCache="false" flushCache="true">
+        SELECT true
+        FROM pg_advisory_xact_lock(hashtextextended(
+            LEAST(#{firstId}, #{secondId}) || ':' || GREATEST(#{firstId}, #{secondId}), 0
+        ))
+    </select>
+
+    <select id="hasBlockBetween" resultType="boolean" useCache="false" flushCache="true">
+        SELECT <include refid="blockBetween">
+            <property name="first" value="#{firstId}::uuid"/>
+            <property name="second" value="#{secondId}::uuid"/>
+        </include>
+    </select>
+
+    <select id="findBlocks" resultType="com.danphe.rivo.repository.api.PlayerSafetyRepository$BlockedPlayer">
+        SELECT b.blocked_id::text AS id, u.name AS display_name
+        FROM client.player_blocks b
+        JOIN client.client_users u ON u.id = b.blocked_id
+        WHERE b.blocker_id = #{blockerId}::uuid AND NOT u.deleted
+        ORDER BY b.created_on DESC, b.blocked_id
+    </select>
+
+    <insert id="block">
+        INSERT INTO client.player_blocks (blocker_id, blocked_id)
+        VALUES (#{blockerId}::uuid, #{blockedId}::uuid)
+        ON CONFLICT (blocker_id, blocked_id) DO NOTHING
+    </insert>
+
+    <delete id="unblock">
+        DELETE FROM client.player_blocks
+        WHERE blocker_id = #{blockerId}::uuid AND blocked_id = #{blockedId}::uuid
+    </delete>
+
+    <insert id="insertReport">
+        INSERT INTO client.player_reports
+            (id, reporter_id, reported_id, match_request_id, reason, details, post_snapshot)
+        SELECT #{id}::uuid, #{reporterId}::uuid, #{reportedId}::uuid, mr.id, #{reason}, #{details},
+               CASE WHEN #{reportPost} THEN jsonb_build_object(
+                   'game', mr.game, 'location', mr.location, 'message', mr.message)
+               END
+        FROM client.match_requests mr
+        WHERE mr.id = #{matchRequestId}::uuid
+        ON CONFLICT (reporter_id, reported_id, match_request_id) DO NOTHING
+    </insert>
+</mapper>

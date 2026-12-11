@@ -9,6 +9,7 @@ import com.danphe.rivo.common.notification.NotificationDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
 import com.danphe.rivo.repository.api.NotificationRepository;
 import com.danphe.rivo.repository.api.OpponentMatchRepository;
+import com.danphe.rivo.repository.api.PlayerSafetyRepository;
 import java.util.Optional;
 
 public class OpponentResponseAddUseCase
@@ -21,13 +22,15 @@ public class OpponentResponseAddUseCase
   private final MatchRequestRepository requests;
   private final OpponentMatchRepository opponents;
   private final NotificationRepository notifications;
+  private final PlayerSafetyRepository safety;
 
   public OpponentResponseAddUseCase(
       MatchRequestRepository requests, OpponentMatchRepository opponents,
-      NotificationRepository notifications) {
+      NotificationRepository notifications, PlayerSafetyRepository safety) {
     this.requests = requests;
     this.opponents = opponents;
     this.notifications = notifications;
+    this.safety = safety;
   }
 
   @Override
@@ -55,6 +58,11 @@ public class OpponentResponseAddUseCase
         OpponentRequestRules.requireOpponentRequest(requests.findByIdForUpdate(input.requestId()));
     if (input.actorId().equals(request.getRequestedBy())) {
       throw new ForbiddenException("You cannot respond to your own opponent request");
+    }
+
+    safety.lockPair(input.actorId(), request.getRequestedBy());
+    if (safety.hasBlockBetween(input.actorId(), request.getRequestedBy())) {
+      throw new ForbiddenException("This match post is unavailable");
     }
 
     Optional<MatchRequestResponseDomain> existing =

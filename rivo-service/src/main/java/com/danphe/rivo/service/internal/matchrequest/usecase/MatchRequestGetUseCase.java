@@ -7,16 +7,19 @@ import com.danphe.rivo.common.library.base.service.api.UseCase;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
+import com.danphe.rivo.repository.api.PlayerSafetyRepository;
 import java.time.LocalDateTime;
 
 public class MatchRequestGetUseCase implements UseCase<String, MatchRequestDomain> {
 
   private final MatchRequestRepository repository;
   private final UserDomain actor;
+  private final PlayerSafetyRepository safety;
 
-  public MatchRequestGetUseCase(MatchRequestRepository repository, UserDomain actor) {
+  public MatchRequestGetUseCase(MatchRequestRepository repository, UserDomain actor, PlayerSafetyRepository safety) {
     this.repository = repository;
     this.actor = actor;
+    this.safety = safety;
   }
 
   @Override
@@ -28,6 +31,11 @@ public class MatchRequestGetUseCase implements UseCase<String, MatchRequestDomai
 
     if (actor != null && actor.isAdmin()) {
       return domain;
+    }
+
+    if (actor != null && domain.getRequestedBy() != null
+        && safety.hasBlockBetween(actor.getId(), domain.getRequestedBy())) {
+      throw new NotFoundException("This match post is unavailable");
     }
 
     if (isPast(domain)) {

@@ -1337,3 +1337,26 @@ When building match creation and filtering interfaces (e.g. Create Match / Chall
   }
   ```
 
+
+
+## Player safety
+
+All endpoints below require client authentication and return the standard response envelope.
+
+- `POST /api/client/player-safety/reports` accepts `{"target":{"matchRequestId":"<uuid>","responseId":"<optional uuid>"},"reason":"HARASSMENT","details":"<optional text>"}`. Reasons are `HARASSMENT`, `SPAM_OR_SCAM`, `INAPPROPRIATE_CONTENT`, and `OTHER`. Details are limited to 500 characters. Retry is safe. Reports are private and submitting one does not notify the reported player.
+- `POST /api/client/player-safety/blocks` accepts `{"matchRequestId":"<uuid>","responseId":"<optional uuid>"}`. With no response ID, the target is the post organizer. With a response ID, only the organizer may act and the target is that responder. A player cannot target their own account.
+- `GET /api/client/player-safety/blocks` returns an array of `{"id":"<uuid>","displayName":"Player name"}` entries representing blocks made by the signed-in player.
+- `DELETE /api/client/player-safety/blocks/{blockedId}` reverses the signed-in player's block. Either direction of an active block hides posts, responses and prior notifications between the players and disables new joins, acceptances and WhatsApp handoffs. Confirmed records are retained and return to view when both sides are unblocked. WhatsApp conversations are managed separately.
+
+### Moderation operations before launch
+
+Configure SMTP and set `RIVO_MODERATION_EMAIL` to a monitored team inbox. It defaults to `RIVO_PRIVACY_EMAIL`. An alert includes the report reference and reason. Reports remain in the review queue if email is unavailable. A reviewer with authorized database access can read the queue and mark a reviewed report by reference after documenting the decision.
+
+```sql
+SELECT id, reporter_id, reported_id, match_request_id, reason, details, post_snapshot, created_on
+FROM client.player_reports
+WHERE reviewed_on IS NULL
+ORDER BY created_on;
+```
+
+Assign a reviewer to check the queue even when there are no alerts and follow up on reports. Apply the V12 migration before releasing mobile builds that expose these actions.

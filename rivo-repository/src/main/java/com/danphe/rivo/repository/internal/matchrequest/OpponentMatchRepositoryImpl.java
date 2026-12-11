@@ -28,9 +28,9 @@ public class OpponentMatchRepositoryImpl implements OpponentMatchRepository {
   }
 
   @Override
-  public Page<MatchRequestResponseDomain> searchResponses(String requestId, AbstractFilter filter) {
-    List<MatchRequestResponseDomain> responses = mapper.searchResponses(requestId, filter);
-    return new Page<>(mapper.countResponses(requestId), filter.getPageSize(), filter.getPageNumber(), responses);
+  public Page<MatchRequestResponseDomain> searchResponses(String requestId, String viewerId, AbstractFilter filter) {
+    List<MatchRequestResponseDomain> responses = mapper.searchResponses(requestId, viewerId, filter);
+    return new Page<>(mapper.countResponses(requestId, viewerId), filter.getPageSize(), filter.getPageNumber(), responses);
   }
 
   @Override

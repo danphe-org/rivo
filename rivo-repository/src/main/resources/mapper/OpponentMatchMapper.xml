@@ -24,6 +24,10 @@
 
     <select id="searchResponses" resultType="com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain">
         <include refid="responseSelect"/>
+        AND NOT <include refid="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper.blockBetween">
+            <property name="first" value="#{viewerId}::uuid"/>
+            <property name="second" value="r.responder_id"/>
+        </include>
         ORDER BY r.created_on DESC, r.id DESC
         LIMIT #{filter.pageSize} OFFSET #{filter.offset}
     </select>
@@ -32,6 +36,10 @@
         SELECT COUNT(*)
         FROM client.match_request_responses
         WHERE match_request_id = #{requestId}::uuid AND NOT deleted AND active
+        AND NOT <include refid="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper.blockBetween">
+            <property name="first" value="#{viewerId}::uuid"/>
+            <property name="second" value="responder_id"/>
+        </include>
     </select>
 
     <insert id="insertResponse">
@@ -65,6 +73,10 @@
           AND requester.active AND NOT requester.deleted
           AND opponent.active AND NOT opponent.deleted
           AND requester.whatsapp_sharing_consented_on IS NOT NULL
+          AND NOT <include refid="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper.blockBetween">
+              <property name="first" value="requester.id"/>
+              <property name="second" value="opponent.id"/>
+          </include>
           AND opponent.whatsapp_sharing_consented_on IS NOT NULL
           AND opponent.phone ~ '^[+][1-9][0-9]{6,14}$'
     </select>

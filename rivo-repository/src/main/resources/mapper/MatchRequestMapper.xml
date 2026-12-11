@@ -104,6 +104,10 @@
             <if test="filter.admin == null or !filter.admin">
                 <choose>
                     <when test="filter.viewerId != null and filter.viewerId != ''">
+                        AND NOT <include refid="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper.blockBetween">
+                            <property name="first" value="#{filter.viewerId}::uuid"/>
+                            <property name="second" value="mr.requested_by"/>
+                        </include>
                         <choose>
                             <when test="filter.now != null">
                                 AND (

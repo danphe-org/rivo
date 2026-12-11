@@ -7,6 +7,7 @@ import com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
 import com.danphe.rivo.repository.api.NotificationRepository;
 import com.danphe.rivo.repository.api.OpponentMatchRepository;
+import com.danphe.rivo.repository.api.PlayerSafetyRepository;
 import com.danphe.rivo.service.api.OpponentMatchService;
 import com.danphe.rivo.service.internal.matchrequest.usecase.ConfirmedMatchGetUseCase;
 import com.danphe.rivo.service.internal.matchrequest.usecase.ConfirmedMatchWhatsAppUseCase;
@@ -21,19 +22,21 @@ public class OpponentMatchServiceImpl implements OpponentMatchService {
   private final MatchRequestRepository requests;
   private final OpponentMatchRepository opponents;
   private final NotificationRepository notifications;
+  private final PlayerSafetyRepository safety;
 
   public OpponentMatchServiceImpl(
       MatchRequestRepository requests, OpponentMatchRepository opponents,
-      NotificationRepository notifications) {
+      NotificationRepository notifications, PlayerSafetyRepository safety) {
     this.requests = requests;
     this.opponents = opponents;
     this.notifications = notifications;
+    this.safety = safety;
   }
 
   @Override
   @Transactional
   public MatchRequestResponseDomain respond(String requestId, String actorId) {
-    return new OpponentResponseAddUseCase(requests, opponents, notifications)
+    return new OpponentResponseAddUseCase(requests, opponents, notifications, safety)
         .execute(new OpponentResponseAddUseCase.Request(requestId, actorId));
   }
 
@@ -47,7 +50,7 @@ public class OpponentMatchServiceImpl implements OpponentMatchService {
   @Override
   @Transactional
   public ConfirmedMatchDomain accept(String requestId, String responseId, String actorId) {
-    return new OpponentResponseAcceptUseCase(requests, opponents)
+    return new OpponentResponseAcceptUseCase(requests, opponents, safety)
         .execute(new OpponentResponseAcceptUseCase.Request(requestId, responseId, actorId));
   }
 
@@ -59,7 +62,7 @@ public class OpponentMatchServiceImpl implements OpponentMatchService {
 
   @Override
   public ConfirmedMatchDomain getMatch(String requestId, String actorId) {
-    return new ConfirmedMatchGetUseCase(opponents)
+    return new ConfirmedMatchGetUseCase(opponents, safety)
         .execute(new ConfirmedMatchGetUseCase.Request(requestId, actorId));
   }
 }

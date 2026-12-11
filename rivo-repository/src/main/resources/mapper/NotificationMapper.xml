@@ -6,6 +6,11 @@
 
     <sql id="ownedNotifications">
         client_user_id = #{clientUserId}::uuid AND active AND NOT deleted
+        AND NOT EXISTS (
+            SELECT 1 FROM client.player_blocks b
+            WHERE (b.blocker_id = #{clientUserId}::uuid AND b.blocked_id::text = notification_history.created_by)
+               OR (b.blocked_id = #{clientUserId}::uuid AND b.blocker_id::text = notification_history.created_by)
+        )
     </sql>
 
     <sql id="searchFilter">

@@ -7,6 +7,7 @@ import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.AuditDao;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
 import com.danphe.rivo.repository.api.OpponentMatchRepository;
+import com.danphe.rivo.repository.api.PlayerSafetyRepository;
 import com.danphe.rivo.repository.internal.matchrequest.MatchRequestEntityConverter;
 import com.danphe.rivo.service.api.MatchRequestService;
 import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestAddUseCase;
@@ -26,18 +27,20 @@ public class MatchRequestServiceImpl implements MatchRequestService {
   private final AuditDao auditDao;
   private final MatchRequestMasterDataValidator masterDataValidator;
   private final OpponentMatchRepository opponents;
+  private final PlayerSafetyRepository safety;
 
   public MatchRequestServiceImpl(
       MatchRequestRepository repository,
       MatchRequestEntityConverter converter,
       AuditDao auditDao,
       MatchRequestMasterDataValidator masterDataValidator,
-      OpponentMatchRepository opponents) {
+      OpponentMatchRepository opponents, PlayerSafetyRepository safety) {
     this.repository = repository;
     this.converter = converter;
     this.auditDao = auditDao;
     this.masterDataValidator = masterDataValidator;
     this.opponents = opponents;
+    this.safety = safety;
   }
 
   @Override
@@ -47,7 +50,7 @@ public class MatchRequestServiceImpl implements MatchRequestService {
 
   @Override
   public MatchRequestDomain getById(String id, UserDomain actor) {
-    return new MatchRequestGetUseCase(repository, actor).execute(id);
+    return new MatchRequestGetUseCase(repository, actor, safety).execute(id);
   }
 
   @Override

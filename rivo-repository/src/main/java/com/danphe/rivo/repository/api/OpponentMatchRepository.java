@@ -11,7 +11,7 @@ public interface OpponentMatchRepository {
 
   Optional<MatchRequestResponseDomain> findResponseByUser(String requestId, String responderId);
 
-  Page<MatchRequestResponseDomain> searchResponses(String requestId, AbstractFilter filter);
+  Page<MatchRequestResponseDomain> searchResponses(String requestId, String viewerId, AbstractFilter filter);
 
   void insertResponse(MatchRequestResponseDomain response);
 

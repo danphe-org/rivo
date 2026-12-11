@@ -16,9 +16,9 @@ public interface OpponentMatchMapper {
       @Param("requestId") String requestId, @Param("responderId") String responderId);
 
   List<MatchRequestResponseDomain> searchResponses(
-      @Param("requestId") String requestId, @Param("filter") AbstractFilter filter);
+      @Param("requestId") String requestId, @Param("viewerId") String viewerId, @Param("filter") AbstractFilter filter);
 
-  int countResponses(@Param("requestId") String requestId);
+  int countResponses(@Param("requestId") String requestId, @Param("viewerId") String viewerId);
 
   void insertResponse(MatchRequestResponseDomain response);
 

@@ -9,6 +9,7 @@ import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
 import com.danphe.rivo.repository.api.OpponentMatchRepository;
+import com.danphe.rivo.repository.api.PlayerSafetyRepository;
 
 public class OpponentResponseAcceptUseCase
     implements UseCase<OpponentResponseAcceptUseCase.Request, ConfirmedMatchDomain> {
@@ -17,10 +18,13 @@ public class OpponentResponseAcceptUseCase
 
   private final MatchRequestRepository requests;
   private final OpponentMatchRepository opponents;
+  private final PlayerSafetyRepository safety;
 
-  public OpponentResponseAcceptUseCase(MatchRequestRepository requests, OpponentMatchRepository opponents) {
+  public OpponentResponseAcceptUseCase(MatchRequestRepository requests, OpponentMatchRepository opponents,
+      PlayerSafetyRepository safety) {
     this.requests = requests;
     this.opponents = opponents;
+    this.safety = safety;
   }
 
   @Override
@@ -46,12 +50,14 @@ public class OpponentResponseAcceptUseCase
       if (!existing.getAcceptedResponseId().equals(input.responseId())) {
         throw new AppException("A different response has already been accepted");
       }
+      requireAvailable(input.actorId(), existing.getOpponentId());
       return existing;
     }
 
     OpponentRequestRules.requireOpen(request);
     MatchRequestResponseDomain response = opponents.findResponseById(input.requestId(), input.responseId())
         .orElseThrow(() -> new NotFoundException("Challenge response not found"));
+    requireAvailable(input.actorId(), response.getResponderId());
 
     ConfirmedMatchDomain match = new ConfirmedMatchDomain();
     match.setMatchRequestId(input.requestId());
@@ -60,5 +66,12 @@ public class OpponentResponseAcceptUseCase
     match.setOpponentId(response.getResponderId());
     match.setCreatedBy(input.actorId());
     return match;
+  }
+
+  private void requireAvailable(String actorId, String opponentId) {
+    safety.lockPair(actorId, opponentId);
+    if (safety.hasBlockBetween(actorId, opponentId)) {
+      throw new NotFoundException("This response is unavailable");
+    }
   }
 }
