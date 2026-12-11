@@ -3,6 +3,7 @@ package com.danphe.rivo.web.client.security;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -41,6 +42,8 @@ public class SecurityConfig {
             auth ->
                 auth.requestMatchers("/api/client/auth/password/change").authenticated()
                     .requestMatchers("/api/client/auth/**", "/api/client/ping")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/client/privacy-policy", "/api/client/terms")
                     .permitAll()
                     .requestMatchers("/api/client/account-deletion", "/api/client/users/register")
                     .permitAll()

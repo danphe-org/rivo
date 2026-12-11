@@ -7,6 +7,12 @@ This document is the single source of truth for Frontend (FE) client application
 
 ---
 
+### Public legal documents
+
+- `GET /api/client/privacy-policy` and `GET /api/client/terms` return standalone HTML and require no account or token.
+- Set `RIVO_PRIVACY_EMAIL` to a monitored mailbox in the client backend deployment before release. Both documents use it for questions and privacy requests. Use the deployed HTTPS privacy URL in Play Console and App Store Connect.
+- Match request responses include the organizer’s display name. The organizer’s email address is private account information and is omitted.
+
 ## 1. General Architecture & Envelopes
 
 ### Base URLs & Service Discovery
