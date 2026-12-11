@@ -38,11 +38,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
 
     resolveToken(request)
-        .filter(jwtProvider::isValid)
+        .flatMap(jwtProvider::readAccessToken)
         .ifPresent(token -> {
-          String userId = jwtProvider.extractUserId(token);
           if (SecurityContextHolder.getContext().getAuthentication() == null) {
-            userService.findById(userId).ifPresent(user -> {
+            userService.findById(token.userId()).filter(token::matches).ifPresent(user -> {
               ClientUserPrincipal principal = new ClientUserPrincipal(user);
               UsernamePasswordAuthenticationToken auth =
                   new UsernamePasswordAuthenticationToken(

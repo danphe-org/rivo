@@ -27,6 +27,8 @@ public class UserDomain extends AbstractDomain {
   @JsonProperty(access = Access.WRITE_ONLY)
   private String password;
 
+  private long credentialVersion;
+
   private String phone;
   private String avatarId;
 

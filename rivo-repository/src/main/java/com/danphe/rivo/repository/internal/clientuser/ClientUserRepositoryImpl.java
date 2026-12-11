@@ -70,6 +70,21 @@ public class ClientUserRepositoryImpl implements ClientUserRepository {
   }
 
   @Override
+  public Optional<UserDomain> lockPasswordAccountByEmail(String email) {
+    return Optional.ofNullable(mapper.lockPasswordAccountByEmail(email)).map(converter::toDomain);
+  }
+
+  @Override
+  public Optional<UserDomain> lockPasswordAccountById(String id) {
+    return Optional.ofNullable(mapper.lockPasswordAccountById(id)).map(converter::toDomain);
+  }
+
+  @Override
+  public void replacePassword(String id, String passwordHash) {
+    mapper.replacePassword(id, passwordHash);
+  }
+
+  @Override
   public Optional<Boolean> findWhatsAppSharingEnabled(String userId) {
     return Optional.ofNullable(mapper.findWhatsAppSharingEnabled(userId));
   }

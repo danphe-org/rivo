@@ -10,6 +10,7 @@
         <result property="name"           column="name"/>
         <result property="email"          column="email"/>
         <result property="password"       column="password"/>
+        <result property="credentialVersion" column="credential_version"/>
         <result property="phone"          column="phone"/>
         <result property="avatarId"       column="avatar_id"/>
         <result property="verified"       column="verified"/>
@@ -43,7 +44,7 @@
     </resultMap>
 
     <sql id="baseColumns">
-        id, name, email, password, phone, verified, avatar_id,
+        id, name, email, password, phone, verified, avatar_id, credential_version,
         created_on, created_by, last_modified_on, last_modified_by,
         deleted_on, deleted_by, active, deleted, remark, version
     </sql>
@@ -162,7 +163,6 @@
         <set>
             <if test="name != null">name = #{name},</if>
             <if test="email != null">email = #{email},</if>
-            <if test="password != null">password = #{password},</if>
             <choose>
                 <when test="(active != null and !active) or (deleted != null and deleted)">
                     whatsapp_sharing_consented_on = NULL,
@@ -188,6 +188,33 @@
             <if test="remark != null">remark = #{remark},</if>
             <if test="version != null">version = #{version},</if>
         </set>
+        WHERE id = #{id}::uuid
+    </update>
+
+    <sql id="passwordAccount">
+        SELECT <include refid="baseColumns"/>
+        FROM client.client_users
+        WHERE active = true AND verified = true AND deleted = false
+    </sql>
+
+    <select id="lockPasswordAccountByEmail" resultMap="clientUserResultMap">
+        <include refid="passwordAccount"/>
+        AND LOWER(email) = LOWER(#{email})
+        FOR UPDATE
+    </select>
+
+    <select id="lockPasswordAccountById" resultMap="clientUserResultMap">
+        <include refid="passwordAccount"/>
+        AND id = #{id}::uuid
+        FOR UPDATE
+    </select>
+
+    <update id="replacePassword">
+        UPDATE client.client_users
+        SET password = #{passwordHash},
+            credential_version = credential_version + 1,
+            last_modified_on = CURRENT_TIMESTAMP,
+            last_modified_by = #{id}
         WHERE id = #{id}::uuid
     </update>
 

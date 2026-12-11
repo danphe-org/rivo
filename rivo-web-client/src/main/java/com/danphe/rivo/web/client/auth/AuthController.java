@@ -75,8 +75,8 @@ public class AuthController {
       throw new UnauthorizedException("Account is not verified. Please verify your OTP.");
     }
 
-    String accessToken = jwtProvider.generateAccessToken(user.getId());
-    String refreshToken = jwtProvider.generateRefreshToken(user.getId());
+    String accessToken = jwtProvider.generateAccessToken(user);
+    String refreshToken = jwtProvider.generateRefreshToken(user);
 
     response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.accessTokenCookie(accessToken).toString());
     response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.refreshTokenCookie(refreshToken).toString());
@@ -104,8 +104,8 @@ public class AuthController {
     clientUserService.markVerified(user.getId());
     user.setVerified(true);
 
-    String accessToken = jwtProvider.generateAccessToken(user.getId());
-    String refreshToken = jwtProvider.generateRefreshToken(user.getId());
+    String accessToken = jwtProvider.generateAccessToken(user);
+    String refreshToken = jwtProvider.generateRefreshToken(user);
 
     response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.accessTokenCookie(accessToken).toString());
     response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.refreshTokenCookie(refreshToken).toString());
@@ -137,13 +137,12 @@ public class AuthController {
           .orElseThrow(() -> new UnauthorizedException("Refresh token missing"));
     }
 
-    if (!jwtProvider.isValid(refreshToken)) {
-      throw new UnauthorizedException("Invalid refresh token");
-    }
-
-    String userId = jwtProvider.extractUserId(refreshToken);
-    String newAccess = jwtProvider.generateAccessToken(userId);
-    String newRefresh = jwtProvider.generateRefreshToken(userId);
+    var token = jwtProvider.readRefreshToken(refreshToken)
+        .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+    UserDomain user = userService.findById(token.userId()).filter(token::matches)
+        .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+    String newAccess = jwtProvider.generateAccessToken(user);
+    String newRefresh = jwtProvider.generateRefreshToken(user);
 
     response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.accessTokenCookie(newAccess).toString());
     response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.refreshTokenCookie(newRefresh).toString());

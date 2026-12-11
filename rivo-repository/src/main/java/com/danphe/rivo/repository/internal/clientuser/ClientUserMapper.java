@@ -13,6 +13,12 @@ public interface ClientUserMapper {
 
   int update(ClientUserEntity entity);
 
+  ClientUserEntity lockPasswordAccountByEmail(@Param("email") String email);
+
+  ClientUserEntity lockPasswordAccountById(@Param("id") String id);
+
+  void replacePassword(@Param("id") String id, @Param("passwordHash") String passwordHash);
+
   int delete(ClientUserEntity entity);
 
   Boolean findWhatsAppSharingEnabled(@Param("id") String id);

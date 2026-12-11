@@ -39,7 +39,8 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/api/client/auth/**", "/api/client/ping")
+                auth.requestMatchers("/api/client/auth/password/change").authenticated()
+                    .requestMatchers("/api/client/auth/**", "/api/client/ping")
                     .permitAll()
                     .requestMatchers("/api/client/users/register")
                     .permitAll()

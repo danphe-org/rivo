@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,6 +21,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
   private static final String LOGIN_PATH = "/api/client/auth/login";
+  private static final Set<String> PASSWORD_PATHS = Set.of(
+      "/api/client/auth/password/reset-code",
+      "/api/client/auth/password/reset",
+      "/api/client/auth/password/change");
   private static final int MAX_ATTEMPTS = 5;
   private static final Duration REFILL_PERIOD = Duration.ofMinutes(1);
 
@@ -27,21 +32,24 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    return !LOGIN_PATH.equals(request.getRequestURI());
+    String path = request.getServletPath();
+    return !"POST".equals(request.getMethod()) || (!LOGIN_PATH.equals(path) && !PASSWORD_PATHS.contains(path));
   }
 
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    Bucket bucket = buckets.computeIfAbsent(resolveClientIp(request), this::newBucket);
+    String path = request.getServletPath();
+    String ip = LOGIN_PATH.equals(path) ? resolveClientIp(request) : request.getRemoteAddr();
+    Bucket bucket = buckets.computeIfAbsent(path + ":" + ip, this::newBucket);
     if (bucket.tryConsume(1)) {
       chain.doFilter(request, response);
     } else {
       response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
       response.setContentType(MediaType.APPLICATION_JSON_VALUE);
       response.getWriter().write(
-          "{\"code\":\"429\",\"message\":\"Too many login attempts. Please try again in 1 minute.\"}");
+          "{\"code\":\"429\",\"message\":\"Too many attempts. Please try again in 1 minute.\"}");
     }
   }
 

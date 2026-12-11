@@ -29,6 +29,7 @@ public class ClientUserEntityConverter extends AbstractEntityConverter<UserDomai
     domain.setName(entity.getName());
     domain.setEmail(entity.getEmail());
     domain.setPassword(entity.getPassword());
+    domain.setCredentialVersion(entity.getCredentialVersion());
     domain.setPhone(entity.getPhone());
     domain.setAvatarId(entity.getAvatarId());
     domain.setVerified(entity.getVerified());

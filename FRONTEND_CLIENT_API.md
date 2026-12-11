@@ -388,6 +388,23 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
 
 ---
 
+### 3.8 Password Reset and Change
+
+All three routes use POST and the standard success envelope `{"code":"0","message":"Success","data":null,"time":"2026-12-10T10:00:00"}`.
+
+| Path | Access | Example request |
+| --- | --- | --- |
+| `/api/client/auth/password/reset-code` | Public | `{"email":"player@example.com"}` |
+| `/api/client/auth/password/reset` | Public | `{"email":"player@example.com","code":"481923","newPassword":"NewSecurePassword123!"}` |
+| `/api/client/auth/password/change` | Authenticated | `{"currentPassword":"OldSecurePassword123!","newPassword":"NewSecurePassword123!"}` |
+
+- Code requests return the same success message regardless of whether the account exists. The six-digit code is delivered by email to active, verified accounts. It expires in five minutes, allows five tries, and has a one-minute resend cooldown. Email delivery requires SMTP configuration.
+- New passwords require at least eight characters, uppercase and lowercase letters, a digit and a special character, with no spaces and a maximum of 72 UTF-8 bytes.
+- An invalid or expired code, incorrect current password, or invalid new password returns HTTP 400. Unauthenticated change requests return HTTP 401. Throttled calls return HTTP 429.
+- A successful reset or change revokes existing client sessions and outstanding reset codes. Sign in again using the new password.
+
+---
+
 ## 4. User Self-Management (`/api/client/users`)
 
 ### 4.1 User Registration Endpoint (`POST /api/client/users/register`)
@@ -428,14 +445,13 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
   ```json
   {
     "name": "Jane Doe Updated",
-    "email": "jane.updated@example.com",
-    "password": "NewSecurePassword123!",
+    "email": "jane.doe@example.com",
     "phone": "+1987654321",
     "avatarId": "basketball"
   }
   ```
 - **Avatar choice** — `avatarId` is optional. Supported values are `football`, `basketball`, `badminton`, `running`, `volleyball`, `cricket`, `tennis`, `cycling`, and `gaming`. Use `initials` to clear the selection. Omitting the field or sending null preserves the existing choice. An unsupported value returns HTTP 400.
-- **Profile-only update** — Existing role assignments, account status, and verification status are preserved.
+- **Profile-only update** — Existing role assignments, account status, and verification status are preserved. Account email changes require a separate verification flow. Password updates use the password change endpoint.
 - **Authorization & Usecase Validation**: Client users can **only update their own data**. Attempting to update another user returns `403 Forbidden` (`"Access denied: You can only update your own profile"`).
 - **Response**: `200 OK` (`UserResponse`)
 

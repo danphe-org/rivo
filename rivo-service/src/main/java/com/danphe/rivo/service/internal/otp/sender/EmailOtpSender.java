@@ -37,8 +37,9 @@ public class EmailOtpSender implements OtpSender {
 
   @Override
   public void sendOtp(String identifier, String plainOtp, OtpPurpose purpose) {
+    boolean passwordReset = purpose == OtpPurpose.PASSWORD_RESET;
     if (!appConfig.isEmailConfigured()) {
-      if (appConfig.isDevelopment()) {
+      if (appConfig.isDevelopment() && !passwordReset) {
         loggingOtpSender.sendOtp(identifier, plainOtp, purpose);
         return;
       }
@@ -51,20 +52,28 @@ public class EmailOtpSender implements OtpSender {
       MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
       helper.setFrom(appConfig.getEmailFrom(), "Rivo");
       helper.setTo(identifier);
-      helper.setSubject("Rivo - Verification Code");
-      helper.setText(buildHtmlEmail(plainOtp), true);
+      helper.setSubject(passwordReset ? "Rivo password reset code" : "Rivo - Verification Code");
+      helper.setText(buildHtmlEmail(plainOtp, passwordReset), true);
       mailSender.send(message);
-      log.info("OTP verification email sent to {}", identifier);
+      if (!passwordReset) log.info("OTP verification email sent to {}", identifier);
     } catch (MailException | MessagingException | UnsupportedEncodingException e) {
-      log.error("Failed to send OTP email to {}: {}", identifier, e.getMessage(), e);
+      if (passwordReset) {
+        log.warn("Password reset email delivery failed ({})", e.getClass().getSimpleName());
+      } else {
+        log.error("Failed to send OTP email to {}: {}", identifier, e.getMessage(), e);
+      }
       throw new AppException(DISPATCH_ERROR);
     }
   }
 
-  private String buildHtmlEmail(String otp) {
+  private String buildHtmlEmail(String otp, boolean passwordReset) {
+    String title = passwordReset ? "Reset your password" : "Verify Your Account";
+    String instructions = passwordReset
+        ? "Enter this code in Rivo to reset your password."
+        : "Please use the verification code below to complete your registration:";
     return "<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #ffffff;\">"
-        + "<h2 style=\"color: #0f172a; margin-top: 0;\">Verify Your Account</h2>"
-        + "<p style=\"color: #334155; font-size: 15px; line-height: 1.5;\">Please use the verification code below to complete your registration:</p>"
+        + "<h2 style=\"color: #0f172a; margin-top: 0;\">" + title + "</h2>"
+        + "<p style=\"color: #334155; font-size: 15px; line-height: 1.5;\">" + instructions + "</p>"
         + "<div style=\"background-color: #f1f5f9; padding: 18px; text-align: center; border-radius: 6px; margin: 24px 0;\">"
         + "<span style=\"font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #2563eb;\">" + otp + "</span>"
         + "</div>"

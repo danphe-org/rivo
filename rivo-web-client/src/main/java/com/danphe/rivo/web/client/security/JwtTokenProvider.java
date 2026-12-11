@@ -1,6 +1,7 @@
 package com.danphe.rivo.web.client.security;
 
 import com.danphe.rivo.common.config.EnvConfigProvider;
+import com.danphe.rivo.common.user.UserDomain;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -8,6 +9,7 @@ import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
+import java.util.Optional;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
@@ -34,29 +36,42 @@ public class JwtTokenProvider {
     this.envConfig = envConfig;
   }
 
-  public String generateAccessToken(String userId) {
-    return buildToken(userId, accessTokenExpiryMs);
+  public String generateAccessToken(UserDomain user) {
+    return buildToken(user, accessTokenExpiryMs, "access");
   }
 
-  public String generateRefreshToken(String userId) {
-    return buildToken(userId, refreshTokenExpiryMs);
+  public String generateRefreshToken(UserDomain user) {
+    return buildToken(user, refreshTokenExpiryMs, "refresh");
   }
 
-  public String extractUserId(String token) {
-    return Jwts.parser()
-        .verifyWith(signingKey())
-        .build()
-        .parseSignedClaims(token)
-        .getPayload()
-        .getSubject();
+  public Optional<SessionToken> readAccessToken(String token) {
+    return readToken(token, "access");
   }
 
-  public boolean isValid(String token) {
+  public Optional<SessionToken> readRefreshToken(String token) {
+    return readToken(token, "refresh");
+  }
+
+  private Optional<SessionToken> readToken(String token, String expectedType) {
     try {
-      Jwts.parser().verifyWith(signingKey()).build().parseSignedClaims(token);
-      return true;
-    } catch (JwtException | IllegalArgumentException e) {
-      return false;
+      var claims = Jwts.parser().verifyWith(signingKey()).build().parseSignedClaims(token).getPayload();
+      String type = claims.get("tokenType", String.class);
+      Long version = claims.get("credentialVersion", Long.class);
+      String userId = java.util.UUID.fromString(claims.getSubject()).toString();
+      if (type == null && version == null) {
+        return Optional.of(new SessionToken(userId, 0));
+      }
+      if (!expectedType.equals(type) || version == null || version < 0) return Optional.empty();
+      return Optional.of(new SessionToken(userId, version));
+    } catch (JwtException | IllegalArgumentException | NullPointerException invalidToken) {
+      return Optional.empty();
+    }
+  }
+
+  public record SessionToken(String userId, long credentialVersion) {
+    public boolean matches(UserDomain user) {
+      return user.isActive() && user.isVerified() && !user.isDeleted()
+          && credentialVersion == user.getCredentialVersion();
     }
   }
 
@@ -76,9 +91,12 @@ public class JwtTokenProvider {
     return cookie(REFRESH_TOKEN_COOKIE, "", Duration.ZERO);
   }
 
-  private String buildToken(String userId, long expiryMs) {
+  private String buildToken(UserDomain user, long expiryMs, String type) {
     return Jwts.builder()
-        .subject(userId)
+        .subject(user.getId())
+        .claim("tokenType", type)
+        .claim("credentialVersion", user.getCredentialVersion())
+        .id(java.util.UUID.randomUUID().toString())
         .issuedAt(new Date())
         .expiration(new Date(System.currentTimeMillis() + expiryMs))
         .signWith(signingKey())

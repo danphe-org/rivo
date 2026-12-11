@@ -64,6 +64,15 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
     UserDomain oldUser = userRepository.findById(req.getId())
         .orElseThrow(() -> new NotFoundException("User not found with id: " + req.getId()));
 
+    if (userRepository instanceof ClientUserRepository) {
+      if (req.getPassword() != null) {
+        throw new AppException("Use Change password to update your password");
+      }
+      if (req.getEmail() != null && !oldUser.getEmail().equalsIgnoreCase(req.getEmail().trim())) {
+        throw new AppException("The account email cannot be changed here");
+      }
+    }
+
     if (actor != null && !actor.isSystemUser()) {
       if (!req.getId().equalsIgnoreCase(actor.getId())) {
         throw new ForbiddenException("Access denied: You can only update your own data");
