@@ -50,7 +50,7 @@ public class MatchRequestServiceImpl implements MatchRequestService {
 
   @Override
   public MatchRequestDomain getById(String id, UserDomain actor) {
-    return new MatchRequestGetUseCase(repository, actor, safety).execute(id);
+    return new MatchRequestGetUseCase(repository, actor, safety, opponents).execute(id);
   }
 
   @Override

@@ -25,12 +25,8 @@ public class MatchRequestSearchUseCase
       filter = new MatchRequestFilter();
     }
     filter.setNow(LocalDateTime.now());
-    if (actor != null && actor.isAdmin()) {
-      filter.setAdmin(true);
-    } else {
-      filter.setAdmin(false);
-      filter.setViewerId(actor != null ? actor.getId() : null);
-    }
+    filter.setAdmin(actor != null && actor.isAdmin());
+    filter.setViewerId(actor != null ? actor.getId() : null);
     return repository.findAllWithPagination(filter);
   }
 }

@@ -17,7 +17,5 @@ public interface OpponentMatchRepository {
 
   Optional<ConfirmedMatchDomain> findMatch(String requestId);
 
-  Optional<String> findConsentingOpponentPhone(String requestId, String requesterId);
-
   void insertMatch(ConfirmedMatchDomain match);
 }

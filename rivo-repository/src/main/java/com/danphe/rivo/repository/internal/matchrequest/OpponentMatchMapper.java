@@ -24,8 +24,5 @@ public interface OpponentMatchMapper {
 
   ConfirmedMatchDomain findMatch(@Param("requestId") String requestId);
 
-  String findConsentingOpponentPhone(
-      @Param("requestId") String requestId, @Param("requesterId") String requesterId);
-
   void insertMatch(ConfirmedMatchDomain match);
 }

@@ -29,6 +29,7 @@ public class MatchRequestFilter extends AbstractFilter {
   private LocalDateTime timeTo;
 
   private Boolean upcomingOnly;
+  private Boolean confirmedOnly;
 
   private Boolean pastOnly;
 

@@ -483,34 +483,6 @@ Example response after an avatar is selected. Remaining profile fields are omitt
 - **Outside the app** — `GET /api/client/account-deletion` serves the public Rivo deletion form. The form submits `POST /api/client/account-deletion` with URL-encoded email, current password and confirmation. It can be used without installing Rivo. Use its deployed HTTPS URL in Google Play Console.
 - Deletion is permanent. Existing sessions can no longer be used. Deletion purges the profile, account verification codes, match posts and responses, related notifications and account audit records. Confirmed posts owned by another player are cancelled if their selected opponent deletes their account.
 
-### 4.6 WhatsApp Sharing Preference
-
-- **Authority** — `AUTHENTICATED`. Each player can read or update their own choice.
-- **Read** — `GET /api/client/users/me/whatsapp-sharing`. No request body.
-- **Update** — `PUT /api/client/users/me/whatsapp-sharing`. Send `enabled` as a required boolean. When enabling, send `phone` as the exact string from the player's current profile that they agreed to share. To withdraw consent, send `{"enabled": false}`.
-- **Enable request example**:
-
-  ```json
-  {"enabled": true, "phone": "+9779800000000"}
-  ```
-
-- **Read and update response** — HTTP 200 with the current preference:
-
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": {"enabled": true},
-    "time": "2026-11-27T09:06:00"
-  }
-  ```
-
-- Sharing starts off for existing and new accounts. Changing or clearing the profile phone number turns it off.
-- Enable the preference only after the player explicitly agrees to share the displayed number with confirmed opponents who have also opted in. This endpoint stores permission only. Phone ownership verification and contact delivery are outside this endpoint.
-- HTTP 400 indicates an invalid request or that the supplied number no longer matches the profile. HTTP 404 indicates an unavailable profile.
-
----
-
 ## 5. Match Requests (`/api/client/match-requests`)
 
 Used by customers/players to find opponents or teammates for sports and gaming sessions.
@@ -710,6 +682,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   - `timeFrom`: string (ISO-8601 date-time), optional filter for match time >= timeFrom
   - `timeTo`: string (ISO-8601 date-time), optional filter for match time <= timeTo
   - `upcomingOnly`: boolean, optional. When `true`, filters only future/upcoming match requests.
+  - `confirmedOnly`: boolean, optional. When true, only active confirmed matches where the signed-in player is the organizer or accepted opponent are returned, including past matches. Blocks in either direction hide the match. Combine with `requestType: "OPPONENT"` and omit `upcomingOnly` to include past matches.
   - `pastOnly`: boolean, optional. When `true`, filters only past match requests (returns only the authenticated user's own past requests).
 - **Response**: `200 OK` (`Page<MatchRequestResponseDto>`)
   ```json
@@ -840,29 +813,6 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Request** — `requestId` is a UUID path parameter. No body.
 - **Response** — HTTP 200 with the same confirmed match envelope and fields as the example in section 5.8.
 - **Errors** — HTTP 400 for an invalid UUID, HTTP 403 for anyone outside the match, or HTTP 404 if no confirmed match exists.
-
-### 5.10 Open a Confirmed Opponent Chat on WhatsApp
-
-- **Authority** — `AUTHENTICATED`. Only the creator of the confirmed opponent match can use these endpoints.
-- **Availability** — `GET /api/client/match-requests/{requestId}/match/whatsapp`. No request body. HTTP 200 with `data.available` as a boolean, with no contact information in this response.
-- **Open draft** — `POST /api/client/match-requests/{requestId}/match/whatsapp`. No request body. Checks both players' current sharing consent again and uses only the selected opponent recorded on the confirmed match. The recipient's profile number must include a country code in international format.
-- **Response example** — HTTP 200:
-
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": {
-      "available": true,
-      "url": "https://wa.me/9779800000000?text=Hi%21%20I%20accepted%20your%20request%20to%20play%20on%20Rivo.%20Our%20match%20is%20confirmed.%20See%20you%20there%21"
-    },
-    "time": "2026-11-27T09:06:00"
-  }
-  ```
-
-- When unavailable, the POST returns `{"available": false, "url": null}` in `data`. Both responses use `Cache-Control: no-store`. The URL contains the opponent's phone number. Open it only on the creator's explicit action and keep it out of logs, analytics, and persistent storage.
-- WhatsApp opens with a draft. The creator sends it in WhatsApp.
-- HTTP 400 indicates an invalid UUID, HTTP 403 means the authenticated user is outside the permitted creator role for that match, and HTTP 404 means there is no confirmed match.
 
 ## 6. Categories (`/api/client/categories`)
 
@@ -1347,7 +1297,7 @@ All endpoints below require client authentication and return the standard respon
 - `POST /api/client/player-safety/reports` accepts `{"target":{"matchRequestId":"<uuid>","responseId":"<optional uuid>"},"reason":"HARASSMENT","details":"<optional text>"}`. Reasons are `HARASSMENT`, `SPAM_OR_SCAM`, `INAPPROPRIATE_CONTENT`, and `OTHER`. Details are limited to 500 characters. Retry is safe. Reports are private and submitting one does not notify the reported player.
 - `POST /api/client/player-safety/blocks` accepts `{"matchRequestId":"<uuid>","responseId":"<optional uuid>"}`. With no response ID, the target is the post organizer. With a response ID, only the organizer may act and the target is that responder. A player cannot target their own account.
 - `GET /api/client/player-safety/blocks` returns an array of `{"id":"<uuid>","displayName":"Player name"}` entries representing blocks made by the signed-in player.
-- `DELETE /api/client/player-safety/blocks/{blockedId}` reverses the signed-in player's block. Either direction of an active block hides posts, responses and prior notifications between the players and disables new joins, acceptances and WhatsApp handoffs. Confirmed records are retained and return to view when both sides are unblocked. WhatsApp conversations are managed separately.
+- `DELETE /api/client/player-safety/blocks/{blockedId}` reverses the signed-in player's block. Either direction of an active block hides posts, responses and prior notifications between the players and disables new joins and acceptances. Confirmed records are retained and return to view when both sides are unblocked.
 
 ### Moderation operations before launch
 

@@ -40,23 +40,6 @@ public class UserController {
     return RestResponse.ok(UserResponse.from(user));
   }
 
-  @GetMapping("/me/whatsapp-sharing")
-  public ResponseEntity<?> getWhatsAppSharing(@AuthenticationPrincipal ClientUserPrincipal principal) {
-    boolean enabled = userService.isWhatsAppSharingEnabled(principal.getUser().getId());
-    return RestResponse.ok(new WhatsAppSharingResponse(enabled));
-  }
-
-  @PutMapping("/me/whatsapp-sharing")
-  public ResponseEntity<?> updateWhatsAppSharing(
-      @Valid @RequestBody WhatsAppSharingRequest request,
-      @AuthenticationPrincipal ClientUserPrincipal principal) {
-    boolean enabled = userService.updateWhatsAppSharing(
-        principal.getUser().getId(), request.enabled(), request.phone());
-    return RestResponse.ok(new WhatsAppSharingResponse(enabled));
-  }
-
-  public record WhatsAppSharingResponse(boolean enabled) {}
-
   @GetMapping("/{userId}")
   public ResponseEntity<?> getById(
       @PathVariable String userId,

@@ -78,18 +78,6 @@ public class ClientUserServiceImpl implements ClientUserService {
   }
 
   @Override
-  public boolean isWhatsAppSharingEnabled(String userId) {
-    return repository.findWhatsAppSharingEnabled(userId)
-        .orElseThrow(() -> new NotFoundException("Profile is unavailable"));
-  }
-
-  @Override
-  public boolean updateWhatsAppSharing(String userId, boolean enabled, String phone) {
-    return new WhatsAppSharingUpdateUseCase(repository)
-        .execute(new WhatsAppSharingUpdateUseCase.Request(userId, enabled, phone));
-  }
-
-  @Override
   public void markVerified(String userId) {
     UserDomain user = repository.findById(userId)
         .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));

@@ -101,7 +101,21 @@
                     </otherwise>
                 </choose>
             </if>
-            <if test="filter.admin == null or !filter.admin">
+            <if test="filter.confirmedOnly != null and filter.confirmedOnly">
+                AND mr.status = 'MATCHED' AND mr.active AND NOT mr.deleted
+                AND EXISTS (
+                    SELECT 1 FROM client.matches confirmed
+                    WHERE confirmed.match_request_id = mr.id
+                      AND confirmed.requester_id = mr.requested_by
+                      AND confirmed.active AND NOT confirmed.deleted
+                      AND #{filter.viewerId}::uuid IN (confirmed.requester_id, confirmed.opponent_id)
+                      AND NOT <include refid="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper.blockBetween">
+                          <property name="first" value="confirmed.requester_id"/>
+                          <property name="second" value="confirmed.opponent_id"/>
+                      </include>
+                )
+            </if>
+            <if test="(filter.admin == null or !filter.admin) and (filter.confirmedOnly == null or !filter.confirmedOnly)">
                 <choose>
                     <when test="filter.viewerId != null and filter.viewerId != ''">
                         AND NOT <include refid="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper.blockBetween">
@@ -162,7 +176,7 @@
         FROM client.match_requests mr
         LEFT JOIN client.client_users u ON u.id = mr.requested_by
         <include refid="filterWhere"/>
-        ORDER BY mr.${filter.sortColumn} ${filter.sortDirection}
+        ORDER BY mr.${filter.sortColumn} ${filter.sortDirection}, mr.id DESC
         LIMIT #{filter.pageSize} OFFSET #{filter.offset}
     </select>
 

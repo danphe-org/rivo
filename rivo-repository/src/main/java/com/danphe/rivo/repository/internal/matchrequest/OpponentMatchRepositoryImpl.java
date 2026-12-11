@@ -44,11 +44,6 @@ public class OpponentMatchRepositoryImpl implements OpponentMatchRepository {
   }
 
   @Override
-  public Optional<String> findConsentingOpponentPhone(String requestId, String requesterId) {
-    return Optional.ofNullable(mapper.findConsentingOpponentPhone(requestId, requesterId));
-  }
-
-  @Override
   public void insertMatch(ConfirmedMatchDomain match) {
     mapper.insertMatch(match);
   }

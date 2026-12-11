@@ -7,6 +7,7 @@ import com.danphe.rivo.common.library.base.service.api.UseCase;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
+import com.danphe.rivo.repository.api.OpponentMatchRepository;
 import com.danphe.rivo.repository.api.PlayerSafetyRepository;
 import java.time.LocalDateTime;
 
@@ -15,11 +16,14 @@ public class MatchRequestGetUseCase implements UseCase<String, MatchRequestDomai
   private final MatchRequestRepository repository;
   private final UserDomain actor;
   private final PlayerSafetyRepository safety;
+  private final OpponentMatchRepository opponents;
 
-  public MatchRequestGetUseCase(MatchRequestRepository repository, UserDomain actor, PlayerSafetyRepository safety) {
+  public MatchRequestGetUseCase(MatchRequestRepository repository, UserDomain actor,
+      PlayerSafetyRepository safety, OpponentMatchRepository opponents) {
     this.repository = repository;
     this.actor = actor;
     this.safety = safety;
+    this.opponents = opponents;
   }
 
   @Override
@@ -43,8 +47,8 @@ public class MatchRequestGetUseCase implements UseCase<String, MatchRequestDomai
           && actor.getId() != null
           && domain.getRequestedBy() != null
           && domain.getRequestedBy().equalsIgnoreCase(actor.getId());
-      if (!isOwner) {
-        throw new ForbiddenException("Access denied: You cannot view past match requests posted by other users");
+      if (!isOwner && !isConfirmedOpponent(domain)) {
+        throw new ForbiddenException("This past match post is unavailable");
       }
     }
 
@@ -55,6 +59,13 @@ public class MatchRequestGetUseCase implements UseCase<String, MatchRequestDomai
     if (id == null || id.isBlank()) {
       throw new AppException("Match request id is required");
     }
+  }
+
+  private boolean isConfirmedOpponent(MatchRequestDomain domain) {
+    return actor != null && domain.isActive() && "MATCHED".equals(domain.getStatus())
+        && opponents.findMatch(domain.getId())
+            .filter(match -> actor.getId().equals(match.getOpponentId()))
+            .isPresent();
   }
 
   private boolean isPast(MatchRequestDomain domain) {

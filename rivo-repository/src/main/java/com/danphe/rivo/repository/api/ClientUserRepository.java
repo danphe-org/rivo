@@ -15,7 +15,4 @@ public interface ClientUserRepository extends UserRepository {
 
   boolean purgeAccount(String id, String email);
 
-  Optional<Boolean> findWhatsAppSharingEnabled(String userId);
-
-  int updateWhatsAppSharing(String userId, boolean enabled, String phone);
 }
