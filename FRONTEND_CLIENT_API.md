@@ -411,6 +411,42 @@ All three routes use POST and the standard success envelope `{"code":"0","messag
 
 ---
 
+### 3.9 Sign in or register with Google
+
+- **Authority** — **PUBLIC**. Use the same Google button for sign-in and registration.
+- **Web start** — Navigate the browser to `GET /api/client/auth/oauth/authorize/google`. The route takes no request body and redirects to Google's consent page.
+- **Callback** — Google calls `GET /api/client/auth/oauth/callback/google` with an authorization `code` and `state` (strings). Spring Security validates the OAuth exchange and Google's ID token. A new account requires a Google-verified Gmail or Google Workspace email. A successful callback sets the usual Rivo access and refresh cookies and redirects to the configured frontend URL with `oauth=success`.
+- **Frontend response** — After the success redirect, fetch `GET /api/client/auth/me` with cookies. For a cross-origin frontend, include credentials. The existing `UserResponse` includes the verified status.
+- **Other outcomes** — The frontend receives `oauth=account_exists` if the email belongs to a Rivo account without the Google identity. Use the existing sign-in method. `oauth=email_unverified` means Google did not provide an eligible verified identity. `oauth=failed` means the exchange or sign-in could not complete.
+- **Verification** — Google registration creates a verified Rivo account. Google registration and sign-in send no Rivo OTP. Password registration keeps its OTP verification flow. A Google-only account can use password reset to set a password for the password-based account-deletion flow.
+
+#### Native mobile handoff
+
+- Flutter opens the same authorization URL in the system browser with `mobile=true`, a 43-character random `app_state`, a SHA-256 PKCE `code_challenge`, and `code_challenge_method=S256`. The app creates and retains the PKCE verifier and state in secure storage.
+- The configured mobile redirect is fixed by the backend (`GOOGLE_OAUTH_MOBILE_REDIRECT_URI`); clients cannot supply an arbitrary redirect URL. On success the backend redirects to that URI with `oauth=success`, the original `state`, and a random 256-bit, one-time `ticket`. Failure outcomes return `oauth` and `state`, without issuing a ticket.
+- **Exchange** — `POST /api/client/auth/oauth/mobile/exchange` is public and accepts `{"ticket":"<43-character one-time ticket>","codeVerifier":"<43–128 character PKCE verifier>"}`. The backend validates the PKCE binding, expiry (two minutes), and single-use ticket atomically, then returns HTTP 200 with the normal response envelope and a `UserResponse` in `data`, including Rivo access and refresh tokens. Keep these tokens in platform secure storage. Invalid, expired, or replayed tickets return HTTP 401; malformed bodies return HTTP 400; throttled requests return HTTP 429.
+- Tickets are stored as SHA-256 hashes and are deleted on use, expiry cleanup, or account deletion. The ticket is not a Rivo session token. Never put either session token in a callback URL or log.
+- Configure the app callback scheme in Android and iOS. The current callback is `com.danphe.rivo.rivomobile://oauth/callback`; use verified HTTPS App Links / Universal Links for a production branded domain when one is available.
+
+Example `GET /api/client/auth/me` response after the Google redirect. This excerpt shows the account and verification fields.
+
+```json
+{
+  "code": "0",
+  "message": "Success",
+  "data": {
+    "id": "10000000-0000-4000-8000-000000000005",
+    "name": "Aarav Sharma",
+    "email": "aarav.rivo@gmail.com",
+    "role": "CLIENT",
+    "verified": true
+  },
+  "time": "2026-12-11T09:06:00"
+}
+```
+
+Enable the routes with `GOOGLE_OAUTH_ENABLED=true`, a Google Web OAuth client ID and secret in `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, the frontend return URL in `GOOGLE_OAUTH_FRONTEND_URL`, and mobile callback URI in `GOOGLE_OAUTH_MOBILE_REDIRECT_URI`. Register the full backend callback URL in Google Cloud and set the same value in `GOOGLE_OAUTH_CALLBACK_URL`. Use HTTPS and `JWT_COOKIE_SECURE=true` in production. Flyway V2 stores the Google account subject separately from the account email; V3 stores short-lived mobile handoff ticket hashes.
+
 ## 4. User Self-Management (`/api/client/users`)
 
 ### 4.1 User Registration Endpoint (`POST /api/client/users/register`)

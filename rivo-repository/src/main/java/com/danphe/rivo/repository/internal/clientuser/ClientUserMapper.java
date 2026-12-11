@@ -8,6 +8,9 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface ClientUserMapper {
+  String findUserIdByGoogleSubject(@Param("subject") String subject);
+
+  void bindGoogleSubject(@Param("id") String id, @Param("subject") String subject);
 
   int insert(ClientUserEntity entity);
 

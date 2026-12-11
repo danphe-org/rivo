@@ -25,6 +25,7 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
       "/api/client/auth/password/reset-code",
       "/api/client/auth/password/reset",
       "/api/client/auth/password/change",
+      "/api/client/auth/oauth/mobile/exchange",
       "/api/client/users/me/delete-account",
       "/api/client/account-deletion");
   private static final int MAX_ATTEMPTS = 5;

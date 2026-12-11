@@ -134,6 +134,18 @@
         WHERE id = #{id}::uuid
     </select>
 
+    <select id="findUserIdByGoogleSubject" resultType="string">
+        SELECT id::text
+        FROM client.client_users
+        WHERE google_subject = #{subject}
+    </select>
+
+    <update id="bindGoogleSubject">
+        UPDATE client.client_users
+        SET google_subject = #{subject}
+        WHERE id = #{id}::uuid
+    </update>
+
     <select id="findByEmail" resultMap="clientUserResultMap">
         SELECT <include refid="baseColumns"/>
         FROM client.client_users

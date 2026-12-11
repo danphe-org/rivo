@@ -64,6 +64,16 @@ public class ClientUserRepositoryImpl implements ClientUserRepository {
   }
 
   @Override
+  public Optional<UserDomain> findByGoogleSubject(String subject) {
+    return Optional.ofNullable(mapper.findUserIdByGoogleSubject(subject)).flatMap(this::findById);
+  }
+
+  @Override
+  public void bindGoogleSubject(String userId, String subject) {
+    mapper.bindGoogleSubject(userId, subject);
+  }
+
+  @Override
   public int update(UserDomain domain) {
     domain.setLastModifiedOn(LocalDateTime.now());
     return mapper.update(converter.toEntity(domain));

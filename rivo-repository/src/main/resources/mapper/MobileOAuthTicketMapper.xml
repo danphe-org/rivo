@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.danphe.rivo.repository.internal.oauth.MobileOAuthTicketMapper">
+    <delete id="deleteExpired">
+        DELETE FROM client.mobile_oauth_tickets
+        WHERE expires_at_epoch_ms &lt;= #{now}
+    </delete>
+
+    <insert id="insert">
+        INSERT INTO client.mobile_oauth_tickets(
+            token_hash, user_id, code_challenge, expires_at_epoch_ms)
+        VALUES (#{tokenHash}, #{userId}::uuid, #{codeChallenge}, #{expiresAt})
+    </insert>
+
+    <select id="consume" parameterType="map" resultType="string" affectData="true" flushCache="true">
+        DELETE FROM client.mobile_oauth_tickets
+        WHERE token_hash = #{tokenHash}
+          AND code_challenge = #{codeChallenge}
+          AND expires_at_epoch_ms &gt; #{now}
+        RETURNING user_id::text
+    </select>
+</mapper>

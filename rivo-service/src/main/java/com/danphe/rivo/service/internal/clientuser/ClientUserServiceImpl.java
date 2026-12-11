@@ -59,6 +59,14 @@ public class ClientUserServiceImpl implements ClientUserService {
 
   @Override
   @Transactional
+  public UserDomain signInWithGoogle(String subject, String email, String name) {
+    UserAddUseCase registration = new UserAddUseCase(converter, auditDao, repository, passwordEncoder);
+    return new GoogleSignInUseCase(repository, registration)
+        .execute(new GoogleSignInUseCase.Request(subject, email, name));
+  }
+
+  @Override
+  @Transactional
   public UserDomain register(UserDomain domain) {
     domain.setRole(UserRole.CLIENT.name());
     domain.setCreatedBy("SELF_REGISTRATION");
