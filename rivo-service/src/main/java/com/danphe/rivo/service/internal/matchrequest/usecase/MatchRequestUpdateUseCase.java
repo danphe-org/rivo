@@ -13,14 +13,14 @@ import com.danphe.rivo.common.modules.SystemModules;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
 import com.danphe.rivo.repository.api.OpponentMatchRepository;
-import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestMasterDataValidator;
+import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestCatalogValidator;
 import java.time.LocalDateTime;
 
 public class MatchRequestUpdateUseCase
     extends AbstractUpdateUseCase<MatchRequestDomain, MatchRequestDomain> {
 
   private final MatchRequestRepository repository;
-  private final MatchRequestMasterDataValidator masterDataValidator;
+  private final MatchRequestCatalogValidator catalogValidator;
   private final OpponentMatchRepository opponents;
   private final UserDomain actor;
   private MatchRequestDomain existing;
@@ -29,12 +29,12 @@ public class MatchRequestUpdateUseCase
       EntityConverter converter,
       AbstractDao auditDao,
       MatchRequestRepository repository,
-      MatchRequestMasterDataValidator masterDataValidator,
+      MatchRequestCatalogValidator catalogValidator,
       OpponentMatchRepository opponents,
       UserDomain actor) {
     super(converter, auditDao, repository);
     this.repository = repository;
-    this.masterDataValidator = masterDataValidator;
+    this.catalogValidator = catalogValidator;
     this.opponents = opponents;
     this.actor = actor;
   }
@@ -45,7 +45,7 @@ public class MatchRequestUpdateUseCase
         .filter(r -> !r.isDeleted())
         .orElseThrow(() -> new NotFoundException("Match request not found with id: " + req.getId()));
 
-    if (actor != null && !actor.isSystemUser()) {
+    if (actor != null) {
       if (existing.getRequestedBy() == null || !existing.getRequestedBy().equalsIgnoreCase(actor.getId())) {
         throw new ForbiddenException("Access denied: You can only update match requests you have created");
       }
@@ -65,9 +65,9 @@ public class MatchRequestUpdateUseCase
     String categoryToValidate = req.getCategory() != null ? req.getCategory() : existing.getCategory();
     String gameToValidate = req.getGame() != null ? req.getGame() : existing.getGame();
 
-    if (masterDataValidator != null && (req.getCategory() != null || req.getGame() != null)) {
-      MatchRequestMasterDataValidator.ValidatedResult validated =
-          masterDataValidator.validate(categoryToValidate, gameToValidate);
+    if (catalogValidator != null && (req.getCategory() != null || req.getGame() != null)) {
+      MatchRequestCatalogValidator.ValidatedResult validated =
+          catalogValidator.validate(categoryToValidate, gameToValidate);
       req.setCategory(validated.category());
       req.setGame(validated.game());
     }

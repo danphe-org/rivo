@@ -34,7 +34,6 @@ public class MatchRequestFilter extends AbstractFilter {
   private Boolean pastOnly;
 
   private String viewerId;
-  private Boolean admin;
   private LocalDateTime now;
 
   @Override

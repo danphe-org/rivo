@@ -15,7 +15,7 @@ import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestDeleteU
 import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestGetUseCase;
 import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestSearchUseCase;
 import com.danphe.rivo.service.internal.matchrequest.usecase.MatchRequestUpdateUseCase;
-import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestMasterDataValidator;
+import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestCatalogValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +25,7 @@ public class MatchRequestServiceImpl implements MatchRequestService {
   private final MatchRequestRepository repository;
   private final MatchRequestEntityConverter converter;
   private final AuditDao auditDao;
-  private final MatchRequestMasterDataValidator masterDataValidator;
+  private final MatchRequestCatalogValidator catalogValidator;
   private final OpponentMatchRepository opponents;
   private final PlayerSafetyRepository safety;
 
@@ -33,19 +33,19 @@ public class MatchRequestServiceImpl implements MatchRequestService {
       MatchRequestRepository repository,
       MatchRequestEntityConverter converter,
       AuditDao auditDao,
-      MatchRequestMasterDataValidator masterDataValidator,
+      MatchRequestCatalogValidator catalogValidator,
       OpponentMatchRepository opponents, PlayerSafetyRepository safety) {
     this.repository = repository;
     this.converter = converter;
     this.auditDao = auditDao;
-    this.masterDataValidator = masterDataValidator;
+    this.catalogValidator = catalogValidator;
     this.opponents = opponents;
     this.safety = safety;
   }
 
   @Override
   public MatchRequestDomain insert(MatchRequestDomain domain, UserDomain actor) {
-    return new MatchRequestAddUseCase(converter, auditDao, repository, masterDataValidator, actor).execute(domain);
+    return new MatchRequestAddUseCase(converter, auditDao, repository, catalogValidator, actor).execute(domain);
   }
 
   @Override
@@ -56,7 +56,7 @@ public class MatchRequestServiceImpl implements MatchRequestService {
   @Override
   @Transactional
   public MatchRequestDomain update(MatchRequestDomain domain, UserDomain actor) {
-    return new MatchRequestUpdateUseCase(converter, auditDao, repository, masterDataValidator, opponents, actor)
+    return new MatchRequestUpdateUseCase(converter, auditDao, repository, catalogValidator, opponents, actor)
         .execute(domain);
   }
 

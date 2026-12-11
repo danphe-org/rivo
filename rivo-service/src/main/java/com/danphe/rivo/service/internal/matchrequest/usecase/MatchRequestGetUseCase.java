@@ -33,10 +33,6 @@ public class MatchRequestGetUseCase implements UseCase<String, MatchRequestDomai
         .filter(r -> !r.isDeleted())
         .orElseThrow(() -> new NotFoundException("Match request not found with id: " + id));
 
-    if (actor != null && actor.isAdmin()) {
-      return domain;
-    }
-
     if (actor != null && domain.getRequestedBy() != null
         && safety.hasBlockBetween(actor.getId(), domain.getRequestedBy())) {
       throw new NotFoundException("This match post is unavailable");

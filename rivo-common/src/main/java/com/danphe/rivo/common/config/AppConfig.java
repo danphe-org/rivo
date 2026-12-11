@@ -68,10 +68,6 @@ public class AppConfig {
     return env.getInt("SERVER_PORT_CLIENT", 8022);
   }
 
-  public int getServerPortSystem() {
-    return env.getInt("SERVER_PORT_SYSTEM", 8021);
-  }
-
   public String getDbUrl() {
     return env.require("DB_URL");
   }

@@ -60,10 +60,6 @@ public class UserDomain extends AbstractDomain {
     setRole(userRole != null ? userRole.name() : UserRole.CLIENT.name());
   }
 
-  public boolean isSystemUser() {
-    return getUserRole() == UserRole.SYSTEM_USER;
-  }
-
   public boolean isClient() {
     return getUserRole() == UserRole.CLIENT;
   }
@@ -96,10 +92,6 @@ public class UserDomain extends AbstractDomain {
         this.roles.add(ur);
       }
     }
-  }
-
-  public boolean isAdmin() {
-    return isSystemUser() || hasRole("ADMIN", "STAFF", "SYSTEM_USER", "SYSTEM");
   }
 
   public boolean hasRole(String... targetRoles) {

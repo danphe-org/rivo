@@ -9,22 +9,22 @@ import com.danphe.rivo.common.matchrequest.MatchRequestType;
 import com.danphe.rivo.common.modules.SystemModules;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.MatchRequestRepository;
-import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestMasterDataValidator;
+import com.danphe.rivo.service.internal.matchrequest.validator.MatchRequestCatalogValidator;
 
 public class MatchRequestAddUseCase
     extends AbstractAddUseCase<MatchRequestDomain, MatchRequestDomain> {
 
-  private final MatchRequestMasterDataValidator masterDataValidator;
+  private final MatchRequestCatalogValidator catalogValidator;
   private final UserDomain actor;
 
   public MatchRequestAddUseCase(
       EntityConverter converter,
       AbstractDao auditDao,
       MatchRequestRepository repository,
-      MatchRequestMasterDataValidator masterDataValidator,
+      MatchRequestCatalogValidator catalogValidator,
       UserDomain actor) {
     super(converter, auditDao, repository);
-    this.masterDataValidator = masterDataValidator;
+    this.catalogValidator = catalogValidator;
     this.actor = actor;
   }
 
@@ -34,9 +34,9 @@ public class MatchRequestAddUseCase
       MatchRequestScheduleValidator.validateChallengeTime(req.getTime());
     }
     MatchRequestScheduleValidator.validateDuration(req.getDurationMinutes(), req.getTime());
-    if (masterDataValidator != null) {
-      MatchRequestMasterDataValidator.ValidatedResult validated =
-          masterDataValidator.validate(req.getCategory(), req.getGame());
+    if (catalogValidator != null) {
+      MatchRequestCatalogValidator.ValidatedResult validated =
+          catalogValidator.validate(req.getCategory(), req.getGame());
       req.setCategory(validated.category());
       req.setGame(validated.game());
     }

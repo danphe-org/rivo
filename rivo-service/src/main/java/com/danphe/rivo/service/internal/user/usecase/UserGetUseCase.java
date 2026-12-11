@@ -29,7 +29,7 @@ public class UserGetUseCase implements UseCase<String, UserDomain> {
       throw new AppException("User id is required");
     }
 
-    if (actor != null && !actor.isSystemUser()) {
+    if (actor != null) {
       if (!userId.equalsIgnoreCase(actor.getId())) {
         throw new ForbiddenException("Access denied: You can only read your own data");
       }

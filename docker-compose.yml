@@ -17,24 +17,6 @@ services:
     networks:
       - rivo-network
 
-  rivo-web-system:
-    build:
-      context: .
-      dockerfile: Dockerfile.web-system
-    image: rivo-web-system:latest
-    container_name: rivo-web-system
-    restart: unless-stopped
-    ports:
-      - "${SERVER_PORT_SYSTEM:-8021}:8021"
-    env_file:
-      - .env
-    volumes:
-      - ./logs/system:/app/logs
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks:
-      - rivo-network
-
 networks:
   rivo-network:
     driver: bridge

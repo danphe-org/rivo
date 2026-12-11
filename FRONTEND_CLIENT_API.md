@@ -113,7 +113,7 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
   - **Bearer Header**: `Authorization: Bearer <token>` for non-browser / mobile clients.
 - **CORS & Credentials**:
   - Frontend fetch / axios requests **MUST** include credentials (`credentials: 'include'` in `fetch` or `withCredentials: true` in `axios`).
-  - Allowed origins in development: `http://localhost:3000`, `http://localhost:5173`, `http://localhost:8000`, `http://localhost:8021`, `http://localhost:8022`.
+  - Allowed origins in development: `http://localhost:3000`, `http://localhost:5173`, `http://localhost:8000`, `http://localhost:8022`.
 
 ---
 
@@ -488,11 +488,11 @@ Example response after an avatar is selected. Remaining profile fields are omitt
 Used by customers/players to find opponents or teammates for sports and gaming sessions.
 
 > [!IMPORTANT]
-> **DATABASE MASTER DATA VALIDATION RULE**:
-> All `category` and `game` values provided when creating or updating a match request **MUST exist in the database's master data** (`system.master_data` and `system.master_data_items`) created by system users:
-> 1. **`category` validation**: Must match an active category in master data (e.g. `SPORTS`, `E_SPORTS`, or any custom category added by system admins). Matches by code, title, or UUID.
-> 2. **`game` validation**: Must match an active game/activity defined under that specific category in master data (e.g. `Futsal` under `SPORTS`; `Valorant` under `E_SPORTS`). Cross-category submissions (e.g. `category: "SPORTS"` with `game: "Valorant"`) will fail with an HTTP 400 error.
-> 3. Frontend applications should always populate Category and Game selectors dynamically from the Master Data / Categories APIs (`GET /api/client/categories/tree` or `GET /api/client/categories/{code}/items`).
+> **Built-in catalog validation**
+> Match creation and category or game edits use the built-in Sports and Esports catalog.
+> 1. **`category` validation**: Use `SPORTS` or `E_SPORTS`. The catalog also accepts the category name or slug.
+> 2. **`game` validation**: Must match an activity listed under that category by code or title (e.g. `Futsal` under `SPORTS`; `Valorant` under `E_SPORTS`). Cross-category submissions (e.g. `category: "SPORTS"` with `game: "Valorant"`) will fail with an HTTP 400 error.
+> 3. Frontend applications should always populate Category and Game selectors dynamically from the category API (`GET /api/client/categories/tree` or `GET /api/client/categories/{code}/items`).
 
 ### 5.1 Create Match Request (`POST /api/client/match-requests`)
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
@@ -514,8 +514,8 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   }
   ```
 - **Fields & Validations (`MatchRequestCreateDto`)**:
-  - `category`: string, **required**, `@Size(max = 100)`. Must exist in DB master data under `CATEGORY` (e.g. `"SPORTS"`, `"E_SPORTS"`).
-  - `game`: string, **required**, `@NotBlank`, `@Size(max = 100)`. Must be a valid active game/activity in DB master data under the selected `category`.
+  - `category`: string, **required**, `@Size(max = 100)`. Use `"SPORTS"` or `"E_SPORTS"`.
+  - `game`: string, **required**, `@NotBlank`, `@Size(max = 100)`. Must be listed under the selected `category`.
   - `requestType`: string, **required**, `@NotNull`, `@Pattern("OPPONENT|TEAMMATE")`
   - `message`: string, optional, `@Size(max = 2000)`
   - `time`: string (ISO 8601 local date-time). Required for `OPPONENT` and must be at least six hours ahead of the server's current local time. Optional for `TEAMMATE`.
@@ -533,20 +533,20 @@ Used by customers/players to find opponents or teammates for sports and gaming s
       "time": "2026-11-24T10:30:00.123456"
     }
     ```
-  - If `category` is invalid or not in master data:
+  - If `category` is unknown:
     ```json
     {
       "code": "400",
-      "message": "Invalid category: '5v5 Casual'. Category must be an active category defined in master data.",
+      "message": "Invalid category: '5v5 Casual'. Use SPORTS or E_SPORTS.",
       "data": null,
       "time": "2026-11-08T10:30:00.123456"
     }
     ```
-  - If `game` does not exist under the specified `category` in master data:
+  - If `game` belongs to a different category or is unknown:
     ```json
     {
       "code": "400",
-      "message": "Invalid game: 'Valorant'. Game must be a valid active game/activity under category 'SPORTS' from master data.",
+      "message": "Invalid game: 'Valorant'. Game must be listed under category 'SPORTS'.",
       "data": null,
       "time": "2026-11-08T10:30:00.123456"
     }
@@ -585,7 +585,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Method**: `GET`
 - **Path**: `/api/client/match-requests/{id}`
 - **Path Parameters**: `id` (UUID string)
-- **Authorization & Visibility Rule**: Users only get to see match requests that are in the future (`time` is in the future or not specified). Only the user who posted/created the request can view their own past match requests. If a user attempts to retrieve another user's past match request, the API responds with `403 Forbidden` (`"Access denied: You cannot view past match requests posted by other users"`). System administrators can view any match request.
+- **Visibility** — Players can view future and unscheduled posts, their own past posts, and past confirmed opponent posts they participated in. An unavailable past post returns HTTP 403. A post hidden by a block returns HTTP 404.
 - **Response**: `200 OK` (`MatchRequestResponseDto`). Match responses, including search results, include `durationMinutes` only when it is set.
 
 ### 5.3 Update Match Request by ID (`PUT /api/client/match-requests/{id}`)
@@ -595,7 +595,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Path Parameters**: `id` (UUID string)
 - **Authorization & Usecase Validation**:
   - Only the user who **created** the request can update it. Any other user attempting to update it receives `403 Forbidden` (`"Access denied: You can only update match requests you have created"`).
-  - If `category` or `game` are updated, they are re-validated against active database master data (same rules as creation). Submitting an unknown category or cross-category game returns `400 Bad Request`.
+  - If `category` or `game` are updated, they are validated against the same built-in catalog used for creation. Submitting an unknown category or cross-category game returns `400 Bad Request`.
 - **Request Body (`MatchRequestUpdateDto`)**:
   ```json
   {
@@ -612,8 +612,8 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   }
   ```
 - **Fields & Validations (`MatchRequestUpdateDto`)**:
-  - `category`: string, optional, `@Size(max = 100)`. If provided, must match an active category in master data.
-  - `game`: string, optional, `@Size(max = 100)`. If provided, must match an active game/activity under the resolved category in master data.
+  - `category`: string, optional, `@Size(max = 100)`. If provided, must match `SPORTS` or `E_SPORTS`.
+  - `game`: string, optional, `@Size(max = 100)`. If provided, must match an activity listed under the resolved category.
   - `requestType`: string, optional, `@Pattern("OPPONENT|TEAMMATE")`
   - `status`: string, optional, `@Pattern("OPEN|MATCHED|FILLED|CANCELLED|COMPLETED")`
   - `message`: string, optional, `@Size(max = 2000)`
@@ -648,7 +648,6 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Visibility & Access Rules**:
   - **Future vs. Past Requests**: Users only get to see match requests that are in the future (`time` is in the future or not specified).
   - **Own Past Requests**: Only the user who posted a match request can see their own past requests. Other users' past requests are automatically filtered out.
-  - **System Administrators**: Administrative accounts can view all match requests without time restriction.
 - **Request Body (`MatchRequestFilter`)**:
   ```json
   {
@@ -814,431 +813,64 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Response** — HTTP 200 with the same confirmed match envelope and fields as the example in section 5.8.
 - **Errors** — HTTP 400 for an invalid UUID, HTTP 403 for anyone outside the match, or HTTP 404 if no confirmed match exists.
 
-## 6. Categories (`/api/client/categories`)
+## 6. Categories and Activities
 
-Provides predefined sports, gaming, and activity categories for categorizing match requests and events, linking directly to master data items (games/activities).
+The catalog comes from the Sports and Esports enums used to validate match requests. All category routes are **PUBLIC** and use the standard response envelope.
 
-### 6.1 List All Categories (`GET /api/client/categories`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/categories`
-- **Query Parameters**:
-  - `includeItems` (boolean, optional, default: `false`): If `true`, returns all items (games/activities) nested inside each category.
-- **Description**: Returns available categories. The built-in categories are `E_SPORTS` and `SPORTS`.
-- Existing Travel match records retain their category. Travel is unavailable for new matches.
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": [
-      {
-        "code": "E_SPORTS",
-        "name": "E-Sports",
-        "slug": "e-sports",
-        "description": "Electronic sports and competitive video gaming",
-        "masterDataCode": "ESPORTS_GAMES"
-      },
-      {
-        "code": "SPORTS",
-        "name": "Sports",
-        "slug": "sports",
-        "description": "Physical outdoor and indoor sports",
-        "masterDataCode": "SPORTS_GAMES"
-      }
-    ],
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
+| Method and path | Response `data` |
+| --- | --- |
+| `GET /api/client/categories` | Array of category objects. Pass the optional boolean query parameter `includeItems=true` to include activities. |
+| `GET /api/client/categories/tree` | Array of category objects with their activities. |
+| `GET /api/client/categories/{code}` | One category object. |
+| `GET /api/client/categories/{code}/items` | Array of activity objects in the selected category. |
 
-### 6.2 Get Category Tree with Items (`GET /api/client/categories/tree` or `?includeItems=true`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/categories/tree`
-- **Description**: Returns full category tree with all games/activities nested under each category in a single request.
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": [
-      {
-        "code": "E_SPORTS",
-        "name": "E-Sports",
-        "slug": "e-sports",
-        "description": "Electronic sports and competitive video gaming",
-        "masterDataCode": "ESPORTS_GAMES",
-        "items": [
-          {
-            "id": "c3000000-0000-0000-0000-000000000002",
-            "masterDataId": "b1000000-0000-0000-0000-000000000003",
-            "title": "Counter-Strike 2",
-            "code": "CS2",
-            "description": "Competitive FPS shooter",
-            "active": true
-          },
-          {
-            "id": "c3000000-0000-0000-0000-000000000003",
-            "masterDataId": "b1000000-0000-0000-0000-000000000003",
-            "title": "Dota 2",
-            "code": "DOTA2",
-            "description": "MOBA team strategy game",
-            "active": true
-          },
-          {
-            "id": "c3000000-0000-0000-0000-000000000005",
-            "masterDataId": "b1000000-0000-0000-0000-000000000003",
-            "title": "Mobile Legends",
-            "code": "MLBB",
-            "description": "5v5 mobile MOBA",
-            "active": true
-          },
-          {
-            "id": "c3000000-0000-0000-0000-000000000004",
-            "masterDataId": "b1000000-0000-0000-0000-000000000003",
-            "title": "PUBG Mobile",
-            "code": "PUBG_MOBILE",
-            "description": "Battle royale survival shooter",
-            "active": true
-          },
-          {
-            "id": "c3000000-0000-0000-0000-000000000001",
-            "masterDataId": "b1000000-0000-0000-0000-000000000003",
-            "title": "Valorant",
-            "code": "VALORANT",
-            "description": "5v5 tactical character-based shooter",
-            "active": true
-          }
-        ]
-      },
-      {
-        "code": "SPORTS",
-        "name": "Sports",
-        "slug": "sports",
-        "description": "Physical outdoor and indoor sports",
-        "masterDataCode": "SPORTS_GAMES",
-        "items": [
-          {
-            "id": "c2000000-0000-0000-0000-000000000005",
-            "masterDataId": "b1000000-0000-0000-0000-000000000002",
-            "title": "Badminton",
-            "code": "BADMINTON",
-            "description": "Singles and doubles badminton",
-            "active": true
-          },
-          {
-            "id": "c2000000-0000-0000-0000-000000000003",
-            "masterDataId": "b1000000-0000-0000-0000-000000000002",
-            "title": "Basketball",
-            "code": "BASKETBALL",
-            "description": "Full-court or 3v3 basketball",
-            "active": true
-          },
-          {
-            "id": "c2000000-0000-0000-0000-000000000004",
-            "masterDataId": "b1000000-0000-0000-0000-000000000002",
-            "title": "Cricket",
-            "code": "CRICKET",
-            "description": "Box cricket, T20, and outdoor cricket",
-            "active": true
-          },
-          {
-            "id": "c2000000-0000-0000-0000-000000000002",
-            "masterDataId": "b1000000-0000-0000-0000-000000000002",
-            "title": "Football",
-            "code": "FOOTBALL",
-            "description": "Standard 11v11 association football",
-            "active": true
-          },
-          {
-            "id": "c2000000-0000-0000-0000-000000000001",
-            "masterDataId": "b1000000-0000-0000-0000-000000000002",
-            "title": "Futsal",
-            "code": "FUTSAL",
-            "description": "5v5 or 6v6 indoor/outdoor futsal",
-            "active": true
-          }
-        ]
-      }
-    ],
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
+The `code` path parameter is a string. It accepts a category code, name, or slug such as `SPORTS`, `Sports`, or `e-sports`. An unknown category returns HTTP 404.
 
-### 6.3 Get Category by Code or Slug (`GET /api/client/categories/{code}`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/categories/{code}`
-- **Path Parameters**: `code` (string, case-insensitive match by code e.g. `SPORTS`, `sports`, `e-sports`)
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": {
-      "code": "SPORTS",
-      "name": "Sports",
-      "slug": "sports",
-      "description": "Physical outdoor and indoor sports",
-      "masterDataCode": "SPORTS_GAMES"
-    },
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
+Each category contains string fields `code`, `name`, `slug`, and `description`. When requested, `items` is an array of activities. Each activity contains string fields `code`, `title`, and `description`.
 
-### 6.4 Get Items / Games for a Category (`GET /api/client/categories/{code}/items`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/categories/{code}/items`
-- **Path Parameters**: `code` (string, category code or slug e.g. `SPORTS`, `sports`, `e-sports`)
-- **Description**: Returns all games or activities under that category.
-- The Sports catalog includes Futsal (`FUTSAL`).
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": [
-      {
-        "id": "c2000000-0000-0000-0000-000000000005",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Badminton",
-        "code": "BADMINTON",
-        "description": "Singles and doubles badminton",
-        "active": true
-      },
-      {
-        "id": "c2000000-0000-0000-0000-000000000003",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Basketball",
-        "code": "BASKETBALL",
-        "description": "Full-court or 3v3 basketball",
-        "active": true
-      },
-      {
-        "id": "c2000000-0000-0000-0000-000000000004",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Cricket",
-        "code": "CRICKET",
-        "description": "Box cricket, T20, and outdoor cricket",
-        "active": true
-      },
-      {
-        "id": "c2000000-0000-0000-0000-000000000002",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Football",
-        "code": "FOOTBALL",
-        "description": "Standard 11v11 association football",
-        "active": true
-      },
-      {
-        "id": "c2000000-0000-0000-0000-000000000001",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Futsal",
-        "code": "FUTSAL",
-        "description": "5v5 or 6v6 indoor/outdoor futsal",
-        "active": true
-      }
-    ],
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
+Example for `GET /api/client/categories/SPORTS/items`, shortened to one activity.
 
----
-
-## 7. Master Data (`/api/client/master-data`)
-
-Read-only reference endpoints for retrieving system master data headers and their corresponding items.
-
-### 7.1 Get Master Data by ID (`GET /api/client/master-data/{id}`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/master-data/{id}`
-- **Path Parameters**: `id` (UUID string)
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": {
-      "id": "b1000000-0000-0000-0000-000000000002",
-      "title": "Sports Games",
-      "code": "SPORTS_GAMES",
-      "createdOn": "2026-11-07T10:00:00",
-      "modifiedOn": "2026-11-07T10:00:00",
-      "active": true
-    },
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
-
-### 7.2 Get Items by Master Data ID (`GET /api/client/master-data/{id}/items`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/master-data/{id}/items`
-- **Path Parameters**: `id` (UUID string)
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": [
-      {
-        "id": "c2000000-0000-0000-0000-000000000001",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Futsal",
-        "code": "FUTSAL",
-        "description": "5v5 or 6v6 indoor/outdoor futsal",
-        "active": true
-      }
-    ],
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
-
-### 7.3 Get Master Data by Code (`GET /api/client/master-data/code/{code}`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/master-data/code/{code}`
-- **Path Parameters**: `code` (string e.g. `CATEGORY`, `SPORTS_GAMES`, `ESPORTS_GAMES`)
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": [
-      {
-        "id": "b1000000-0000-0000-0000-000000000002",
-        "title": "Sports Games",
-        "code": "SPORTS_GAMES",
-        "active": true
-      }
-    ],
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
-
-### 7.4 Get Items directly by Master Data Code (`GET /api/client/master-data/code/{code}/items`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/master-data/code/{code}/items`
-- **Path Parameters**: `code` (string e.g. `SPORTS_GAMES`, `ESPORTS_GAMES`, `CATEGORY`)
-- **Description**: Directly fetches all active items belonging to the given master data code without needing the UUID.
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": [
-      {
-        "id": "c2000000-0000-0000-0000-000000000005",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Badminton",
-        "code": "BADMINTON",
-        "description": "Singles and doubles badminton",
-        "active": true
-      },
-      {
-        "id": "c2000000-0000-0000-0000-000000000001",
-        "masterDataId": "b1000000-0000-0000-0000-000000000002",
-        "title": "Futsal",
-        "code": "FUTSAL",
-        "description": "5v5 or 6v6 indoor/outdoor futsal",
-        "active": true
-      }
-    ],
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
-
-### 7.5 Search Master Data (`POST /api/client/master-data/search`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `POST`
-- **Path**: `/api/client/master-data/search`
-- **Request Body**:
-  ```json
-  {
-    "pageNumber": 1,
-    "pageSize": 10,
-    "searchParameter": "Sports",
-    "active": true
-  }
-  ```
-- **Response**: `200 OK` (Standard `Page<MasterDataResponseDto>` envelope)
-
----
-
-## 8. Master Data Items (`/api/client/master-data-items`)
-
-### 8.1 Get Master Data Item by ID (`GET /api/client/master-data-items/{id}`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `GET`
-- **Path**: `/api/client/master-data-items/{id}`
-- **Path Parameters**: `id` (UUID string)
-- **Response**: `200 OK`
-  ```json
-  {
-    "code": "0",
-    "message": "Success",
-    "data": {
-      "id": "c2000000-0000-0000-0000-000000000001",
-      "masterDataId": "b1000000-0000-0000-0000-000000000002",
-      "title": "Futsal",
+```json
+{
+  "code": "0",
+  "message": "Success",
+  "data": [
+    {
       "code": "FUTSAL",
-      "description": "5v5 or 6v6 indoor/outdoor futsal",
-      "active": true
-    },
-    "time": "2026-11-07T10:55:00.123456"
-  }
-  ```
+      "title": "Futsal",
+      "description": "5v5 or 6v6 indoor/outdoor futsal"
+    }
+  ],
+  "time": "2026-12-11T09:06:00"
+}
+```
 
-### 8.2 Search Master Data Items (`POST /api/client/master-data-items/search`)
-- **Authority / Permission**: Public (🌐 **PUBLIC**)
-- **Method**: `POST`
-- **Path**: `/api/client/master-data-items/search`
-- **Request Body**:
-  ```json
-  {
-    "pageNumber": 1,
-    "pageSize": 10,
-    "masterDataId": "b1000000-0000-0000-0000-000000000002",
-    "searchParameter": "Futsal",
-    "active": true
-  }
-  ```
-- **Response**: `200 OK` (Standard `Page<MasterDataItemResponseDto>` envelope)
+Example category with activities, shortened to one category and one activity.
 
----
+```json
+{
+  "code": "0",
+  "message": "Success",
+  "data": [
+    {
+      "code": "E_SPORTS",
+      "name": "E-Sports",
+      "slug": "e-sports",
+      "description": "Electronic sports and competitive video gaming",
+      "items": [
+        {
+          "code": "VALORANT",
+          "title": "Valorant",
+          "description": "5v5 tactical character-based shooter"
+        }
+      ]
+    }
+  ],
+  "time": "2026-12-11T09:06:00"
+}
+```
 
-## 9. Frontend Integration Flow: How FE Retrieves & Uses This Data
-
-When building match creation and filtering interfaces (e.g. Create Match / Challenge Request, Filter Feed):
-
-1. **Option 1: Bootstrap Everything in 1 Call (Recommended for SPAs and Mobile Apps)**:
-   - Call `GET /api/client/categories/tree` (or `GET /api/client/categories?includeItems=true`).
-   - The backend dynamically queries `system.master_data` and `system.master_data_items` in the database, returning every active category and all its configured games/activities.
-   - Store the response in global state (Redux, Pinia, Zustand, React Context).
-   - Use `data[i].name` for category tabs/dropdowns (`Sports`, `E-Sports`, or newly created categories).
-   - When a category is selected, instantly display its `data[i].items` (`Futsal`, `Valorant`, etc.) without an extra network call!
-
-2. **Option 2: Dependent Dropdown Dynamic Fetching**:
-   - Call `GET /api/client/categories` on mount to populate the Category selector.
-   - When user selects `SPORTS`, trigger `GET /api/client/categories/SPORTS/items` (or `GET /api/client/master-data/code/SPORTS_GAMES/items`) to populate the Game selector.
-
-3. **Submitting to Create Match Request (`POST /api/client/match-requests`)**:
-   - Send `category`: e.g. `"SPORTS"` (or `"E_SPORTS"` or any custom category code).
-   - Send `game`: Selected item's title or code (e.g. `"Futsal"` or `"FUTSAL"`).
-   - Send `location`: e.g. `"Dhanyenthar Futsal, Kathmandu"`.
-   - Send `playersNeeded`: integer e.g. `2` (when searching for teammates).
-   - Send `time` as an ISO 8601 local date-time. For `OPPONENT` challenges, choose a time at least six hours ahead of the server's current local time.
-
-4. **Handling Backend Master Data Validation**:
-   - The backend validates that:
-     1. The `category` exists as an active entry in the master data database. If not, it responds with `400 Bad Request`:
-        `{"code": "400", "message": "Invalid category: '...'. Category must be an active category defined in master data."}`
-     2. The `game` exists as an active item under that specific `category`. If not, or if a user submits a game from a different category, it responds with `400 Bad Request`:
-        `{"code": "400", "message": "Invalid game: '...'. Game must be a valid active game/activity under category '...' from master data."}`
-   - The frontend should map these `400` messages directly to UI field errors or toast notifications.
+Use the category and activity `code` values as dropdown keys and submit them as `category` and `game` when creating a match request. The former `/api/client/master-data` and `/api/client/master-data-items` routes have been removed.
 
 ## 10. In-App Notifications (`/api/client/notifications`)
 
@@ -1310,4 +942,4 @@ WHERE reviewed_on IS NULL
 ORDER BY created_on;
 ```
 
-Assign a reviewer to check the queue even when there are no alerts and follow up on reports. Apply the V12 migration before releasing mobile builds that expose these actions.
+Assign a reviewer to check the queue even when there are no alerts and follow up on reports. Confirm the player safety tables are present before releasing mobile builds that expose these actions. They are included in the consolidated Flyway baseline for fresh databases.

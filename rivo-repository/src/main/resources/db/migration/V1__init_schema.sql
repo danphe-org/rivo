@@ -1,3 +1,6 @@
+-- Consolidated Flyway baseline for an empty database.
+
+-- Init schema
 CREATE SCHEMA IF NOT EXISTS system;
 CREATE SCHEMA IF NOT EXISTS client;
 
@@ -372,3 +375,334 @@ WHERE NOT EXISTS (
       AND (UPPER(existing.code) = seed.code OR LOWER(existing.title) = LOWER(seed.title))
 )
 ON CONFLICT DO NOTHING;
+
+-- Ensure client tables before matches
+CREATE SCHEMA IF NOT EXISTS client;
+
+CREATE TABLE IF NOT EXISTS client.client_users (
+    id               UUID PRIMARY KEY,
+    name             VARCHAR(100) NOT NULL,
+    email            VARCHAR(255) NOT NULL UNIQUE,
+    password         VARCHAR(255),
+    phone            VARCHAR(30),
+    created_by       VARCHAR(36),
+    created_on       TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_modified_by VARCHAR(36),
+    last_modified_on TIMESTAMP WITH TIME ZONE NOT NULL,
+    deleted_by       VARCHAR(36),
+    deleted_on       TIMESTAMP WITH TIME ZONE,
+    active           BOOLEAN NOT NULL DEFAULT TRUE,
+    deleted          BOOLEAN NOT NULL DEFAULT FALSE,
+    remark           TEXT,
+    version          BIGINT NOT NULL DEFAULT 1,
+    verified         BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX IF NOT EXISTS ix_client_users_email ON client.client_users(email);
+
+CREATE TABLE IF NOT EXISTS client.user_roles (
+    id               UUID PRIMARY KEY,
+    user_id          UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    role             VARCHAR(50) NOT NULL DEFAULT 'CLIENT',
+    created_by       VARCHAR(36),
+    created_on       TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_modified_by VARCHAR(36),
+    last_modified_on TIMESTAMP WITH TIME ZONE NOT NULL,
+    deleted_by       VARCHAR(36),
+    deleted_on       TIMESTAMP WITH TIME ZONE,
+    active           BOOLEAN NOT NULL DEFAULT TRUE,
+    deleted          BOOLEAN NOT NULL DEFAULT FALSE,
+    remark           TEXT,
+    version          BIGINT NOT NULL DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS ix_client_user_roles_user_id ON client.user_roles(user_id);
+CREATE INDEX IF NOT EXISTS ix_client_user_roles_role ON client.user_roles(role);
+
+CREATE TABLE IF NOT EXISTS client.client_otps (
+    id                  UUID PRIMARY KEY,
+    identifier          VARCHAR(255) NOT NULL,
+    otp_hash            VARCHAR(255) NOT NULL,
+    purpose             VARCHAR(50) NOT NULL DEFAULT 'REGISTRATION',
+    attempts            INT NOT NULL DEFAULT 0,
+    max_attempts        INT NOT NULL DEFAULT 5,
+    resend_available_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    expires_at          TIMESTAMP WITH TIME ZONE NOT NULL,
+    consumed            BOOLEAN NOT NULL DEFAULT FALSE,
+    consumed_at         TIMESTAMP WITH TIME ZONE,
+    created_by          VARCHAR(36),
+    created_on          TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_modified_by    VARCHAR(36),
+    last_modified_on    TIMESTAMP WITH TIME ZONE NOT NULL,
+    deleted_by          VARCHAR(36),
+    deleted_on          TIMESTAMP WITH TIME ZONE,
+    active              BOOLEAN NOT NULL DEFAULT TRUE,
+    deleted             BOOLEAN NOT NULL DEFAULT FALSE,
+    remark              TEXT,
+    version             BIGINT NOT NULL DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS ix_client_otps_identifier ON client.client_otps(identifier);
+CREATE INDEX IF NOT EXISTS ix_client_otps_purpose ON client.client_otps(purpose);
+CREATE INDEX IF NOT EXISTS ix_client_otps_expires_at ON client.client_otps(expires_at);
+
+CREATE TABLE IF NOT EXISTS client.match_requests (
+    id               UUID PRIMARY KEY,
+    requested_by     UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    request_type     VARCHAR(50) NOT NULL,
+    status           VARCHAR(50) NOT NULL DEFAULT 'OPEN',
+    game             VARCHAR(100) NOT NULL,
+    category         VARCHAR(100),
+    message          TEXT,
+    time             TIMESTAMP,
+    urgent           BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by       VARCHAR(36),
+    created_on       TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_modified_by VARCHAR(36),
+    last_modified_on TIMESTAMP WITH TIME ZONE NOT NULL,
+    deleted_by       VARCHAR(36),
+    deleted_on       TIMESTAMP WITH TIME ZONE,
+    active           BOOLEAN NOT NULL DEFAULT TRUE,
+    deleted          BOOLEAN NOT NULL DEFAULT FALSE,
+    remark           TEXT,
+    version          BIGINT NOT NULL DEFAULT 1,
+    location         VARCHAR(255),
+    players_needed   INT
+);
+
+CREATE INDEX IF NOT EXISTS ix_match_requests_requested_by ON client.match_requests(requested_by);
+CREATE INDEX IF NOT EXISTS ix_match_requests_request_type ON client.match_requests(request_type);
+CREATE INDEX IF NOT EXISTS ix_match_requests_status ON client.match_requests(status);
+CREATE INDEX IF NOT EXISTS ix_match_requests_game ON client.match_requests(game);
+CREATE INDEX IF NOT EXISTS ix_match_requests_category ON client.match_requests(category);
+CREATE INDEX IF NOT EXISTS ix_match_requests_location ON client.match_requests(location);
+CREATE INDEX IF NOT EXISTS ix_match_requests_created_on ON client.match_requests(created_on DESC);
+
+-- Add opponent match responses and matches
+CREATE TABLE client.match_request_responses (
+    id                UUID PRIMARY KEY,
+    match_request_id  UUID NOT NULL REFERENCES client.match_requests(id) ON DELETE CASCADE,
+    responder_id      UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    created_by        VARCHAR(36),
+    created_on        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    last_modified_by  VARCHAR(36),
+    last_modified_on  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    deleted_by        VARCHAR(36),
+    deleted_on        TIMESTAMP WITH TIME ZONE,
+    active            BOOLEAN NOT NULL DEFAULT TRUE,
+    deleted           BOOLEAN NOT NULL DEFAULT FALSE,
+    remark            TEXT,
+    version           BIGINT NOT NULL DEFAULT 1,
+    UNIQUE (match_request_id, responder_id),
+    UNIQUE (match_request_id, responder_id, id)
+);
+
+CREATE INDEX ix_match_request_responses_request_created
+    ON client.match_request_responses (match_request_id, created_on DESC, id DESC);
+
+CREATE TABLE client.matches (
+    id                    UUID PRIMARY KEY,
+    match_request_id      UUID NOT NULL UNIQUE REFERENCES client.match_requests(id) ON DELETE CASCADE,
+    accepted_response_id  UUID NOT NULL,
+    requester_id          UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    opponent_id           UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    created_by            VARCHAR(36),
+    created_on            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    last_modified_by      VARCHAR(36),
+    last_modified_on      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    deleted_by            VARCHAR(36),
+    deleted_on            TIMESTAMP WITH TIME ZONE,
+    active                BOOLEAN NOT NULL DEFAULT TRUE,
+    deleted               BOOLEAN NOT NULL DEFAULT FALSE,
+    remark                TEXT,
+    version               BIGINT NOT NULL DEFAULT 1,
+    CHECK (requester_id <> opponent_id),
+    FOREIGN KEY (match_request_id, opponent_id, accepted_response_id)
+        REFERENCES client.match_request_responses(match_request_id, responder_id, id) ON DELETE CASCADE
+);
+
+-- Remove public compatibility views
+DO $$
+DECLARE
+    compatibility_view text;
+BEGIN
+    FOR compatibility_view IN
+        SELECT viewname
+        FROM pg_catalog.pg_views
+        WHERE schemaname = 'public'
+          AND viewname IN (
+              'users', 'user_roles', 'match_requests',
+              'master_data', 'master_data_items', 'audit_logs'
+          )
+    LOOP
+        EXECUTE format('DROP VIEW public.%I RESTRICT', compatibility_view);
+    END LOOP;
+END;
+$$;
+
+-- Setup client notifications
+CREATE TABLE client.notification_history (
+    id               UUID PRIMARY KEY,
+    client_user_id   UUID REFERENCES client.client_users(id) ON DELETE SET NULL,
+    title            VARCHAR(500) NOT NULL,
+    body             TEXT,
+    status           VARCHAR(10) NOT NULL DEFAULT 'UNREAD' CHECK (status IN ('UNREAD', 'READ')),
+    reference_id     UUID,
+    reference_type   VARCHAR(50),
+    metadata         JSONB,
+    active           BOOLEAN NOT NULL DEFAULT TRUE,
+    created_by       VARCHAR(36),
+    created_on       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    last_modified_by VARCHAR(36),
+    last_modified_on TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    deleted_by       VARCHAR(36),
+    deleted_on       TIMESTAMP WITH TIME ZONE,
+    deleted          BOOLEAN NOT NULL DEFAULT FALSE,
+    remark           TEXT,
+    version          BIGINT NOT NULL DEFAULT 1
+);
+
+CREATE INDEX ix_notification_history_client_user_id
+    ON client.notification_history (client_user_id);
+
+-- Index match feed and notification inbox
+CREATE INDEX ix_match_requests_live_scheduled_time
+    ON client.match_requests ("time")
+    WHERE deleted = FALSE;
+
+CREATE INDEX ix_notification_history_recipient_created
+    ON client.notification_history (client_user_id, created_on DESC, id DESC)
+    WHERE active AND NOT deleted;
+
+CREATE INDEX ix_notification_history_recipient_unread
+    ON client.notification_history (client_user_id, created_on DESC, id DESC)
+    WHERE active AND NOT deleted AND status = 'UNREAD';
+
+-- Add whatsapp sharing consent
+ALTER TABLE client.client_users
+    ADD COLUMN whatsapp_sharing_consented_on TIMESTAMP;
+
+-- Add client profile avatar
+ALTER TABLE client.client_users
+    ADD COLUMN avatar_id VARCHAR(32);
+
+-- Retire travel category
+WITH travel_groups AS (
+    SELECT id
+    FROM system.master_data
+    WHERE UPPER(code) IN ('TRAVEL', 'TRAVEL_GAMES', 'TRAVEL_ACTIVITIES')
+), category_groups AS (
+    SELECT id
+    FROM system.master_data
+    WHERE UPPER(code) = 'CATEGORY'
+)
+UPDATE system.master_data_items
+SET active = false,
+    deleted = true,
+    deleted_by = 'SYSTEM',
+    deleted_on = NOW(),
+    last_modified_by = 'SYSTEM',
+    last_modified_on = NOW(),
+    version = version + 1
+WHERE NOT deleted
+  AND (
+      master_data_id IN (SELECT id FROM travel_groups)
+      OR (
+          master_data_id IN (SELECT id FROM category_groups)
+          AND (UPPER(code) = 'TRAVEL' OR UPPER(title) = 'TRAVEL')
+      )
+  );
+
+UPDATE system.master_data
+SET active = false,
+    deleted = true,
+    deleted_by = 'SYSTEM',
+    deleted_on = NOW(),
+    last_modified_by = 'SYSTEM',
+    last_modified_on = NOW(),
+    version = version + 1
+WHERE NOT deleted
+  AND UPPER(code) IN ('TRAVEL', 'TRAVEL_GAMES', 'TRAVEL_ACTIVITIES');
+
+-- Add match request duration
+ALTER TABLE client.match_requests
+    ADD COLUMN duration_minutes INTEGER,
+    ADD CONSTRAINT ck_match_request_duration
+        CHECK (duration_minutes IS NULL OR ("time" IS NOT NULL AND duration_minutes BETWEEN 1 AND 1440));
+
+-- Add client credential version
+ALTER TABLE client.client_users
+    ADD COLUMN credential_version BIGINT NOT NULL DEFAULT 0;
+
+-- Add player safety
+CREATE TABLE client.player_blocks (
+    blocker_id UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    blocked_id UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    created_on TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (blocker_id, blocked_id),
+    CHECK (blocker_id <> blocked_id)
+);
+
+CREATE TABLE client.player_reports (
+    id UUID PRIMARY KEY,
+    reporter_id UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    reported_id UUID NOT NULL REFERENCES client.client_users(id) ON DELETE CASCADE,
+    match_request_id UUID NOT NULL REFERENCES client.match_requests(id) ON DELETE CASCADE,
+    reason VARCHAR(32) NOT NULL CHECK (reason IN ('HARASSMENT', 'SPAM_OR_SCAM', 'INAPPROPRIATE_CONTENT', 'OTHER')),
+    details VARCHAR(500),
+    post_snapshot JSONB,
+    created_on TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    reviewed_on TIMESTAMP WITH TIME ZONE,
+    UNIQUE (reporter_id, reported_id, match_request_id),
+    CHECK (reporter_id <> reported_id)
+);
+
+CREATE INDEX player_reports_pending_idx ON client.player_reports (created_on)
+    WHERE reviewed_on IS NULL;
+
+-- Ensure futsal in sports games
+WITH sports_groups AS (
+    SELECT id
+    FROM system.master_data
+    WHERE UPPER(code) = 'SPORTS_GAMES' AND active AND NOT deleted
+), existing_futsal AS (
+    SELECT item.id
+    FROM system.master_data_items item
+    JOIN sports_groups sports ON sports.id = item.master_data_id
+    WHERE UPPER(item.code) = 'FUTSAL' OR LOWER(item.title) = 'futsal'
+    ORDER BY (item.active AND NOT item.deleted) DESC, item.deleted, item.id
+    LIMIT 1
+), restored_futsal AS (
+    UPDATE system.master_data_items item
+    SET code = 'FUTSAL',
+        title = CASE WHEN item.deleted THEN 'Futsal' ELSE item.title END,
+        active = true,
+        deleted = false,
+        deleted_by = NULL,
+        deleted_on = NULL,
+        last_modified_by = 'SYSTEM',
+        last_modified_on = NOW(),
+        version = item.version + 1
+    FROM existing_futsal
+    WHERE item.id = existing_futsal.id
+      AND (NOT item.active OR item.deleted OR item.code IS DISTINCT FROM 'FUTSAL')
+    RETURNING item.id
+)
+INSERT INTO system.master_data_items (
+    id, master_data_id, title, code, description, created_by, created_on,
+    last_modified_by, last_modified_on, remark
+)
+SELECT '2ec9ed36-31cb-4d3e-9b34-d905827ff384'::uuid, sports.id, 'Futsal', 'FUTSAL',
+       '5v5 or 6v6 indoor/outdoor futsal', 'SYSTEM', NOW(), 'SYSTEM', NOW(), 'Predefined Sports item'
+FROM sports_groups sports
+WHERE NOT EXISTS (SELECT 1 FROM existing_futsal)
+ORDER BY sports.id
+LIMIT 1;
+
+-- Retire system accounts
+UPDATE system.system_users
+SET active = false,
+    last_modified_by = 'SYSTEM',
+    last_modified_on = NOW(),
+    version = version + 1
+WHERE active;

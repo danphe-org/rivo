@@ -1,26 +1,21 @@
 package com.danphe.rivo.common.category;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+import java.util.Locale;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 @Getter
-@JsonFormat(shape = JsonFormat.Shape.OBJECT)
+@RequiredArgsConstructor
 public enum Category {
-  E_SPORTS("E_SPORTS", "E-Sports", "e-sports", "Electronic sports and competitive video gaming", "ESPORTS_GAMES"),
-  SPORTS("SPORTS", "Sports", "sports", "Physical outdoor and indoor sports", "SPORTS_GAMES");
+  E_SPORTS("E-Sports", "e-sports", "Electronic sports and competitive video gaming"),
+  SPORTS("Sports", "sports", "Physical outdoor and indoor sports");
 
-  private final String code;
-  private final String name;
+  private final String title;
   private final String slug;
   private final String description;
-  private final String masterDataCode;
 
-  Category(String code, String name, String slug, String description, String masterDataCode) {
-    this.code = code;
-    this.name = name;
-    this.slug = slug;
-    this.description = description;
-    this.masterDataCode = masterDataCode;
+  public String getCode() {
+    return name();
   }
 
   public static Category fromString(String value) {
@@ -28,11 +23,10 @@ public enum Category {
       return null;
     }
     String trimmed = value.trim();
-    String normalized = trimmed.toUpperCase().replace("-", "_").replace(" ", "_");
+    String normalized = trimmed.toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
     for (Category category : values()) {
       if (category.name().equals(normalized)
-          || category.code.equalsIgnoreCase(trimmed)
-          || category.name.equalsIgnoreCase(trimmed)
+          || category.title.equalsIgnoreCase(trimmed)
           || category.slug.equalsIgnoreCase(trimmed)) {
         return category;
       }

@@ -52,8 +52,8 @@ public class UserAddUseCase extends AbstractAddUseCase<UserDomain, UserDomain> {
 
   @Override
   protected void validate(UserDomain req) {
-    if (actor != null && !actor.isSystemUser()) {
-      throw new ForbiddenException("Access denied: Non-system users cannot create users");
+    if (actor != null) {
+      throw new ForbiddenException("Access denied: Account creation is available through registration");
     }
 
     if (req.getName() == null || req.getName().trim().isBlank()) {

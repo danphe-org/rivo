@@ -32,7 +32,7 @@ public class MatchRequestDeleteUseCase extends AbstractDeleteUseCase<MatchReques
         .filter(r -> !r.isDeleted())
         .orElseThrow(() -> new NotFoundException("Match request not found with id: " + req.getId()));
 
-    if (actor != null && !actor.isSystemUser()) {
+    if (actor != null) {
       if (existing.getRequestedBy() == null || !existing.getRequestedBy().equalsIgnoreCase(actor.getId())) {
         throw new ForbiddenException("Access denied: You can only delete match requests you have created");
       }

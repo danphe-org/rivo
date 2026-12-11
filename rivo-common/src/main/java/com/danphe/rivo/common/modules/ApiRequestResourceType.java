@@ -4,7 +4,6 @@ import lombok.Getter;
 
 @Getter
 public enum ApiRequestResourceType {
-  WEB_SYSTEM("WEB_SYSTEM"),
   WEB_CLIENT("WEB_CLIENT");
 
   private final String value;

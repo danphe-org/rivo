@@ -28,8 +28,8 @@ public class UserSearchUseCase implements SearchUseCase<UserFilter, UserDomain> 
   }
 
   private void validate() {
-    if (actor != null && !actor.isSystemUser()) {
-      throw new ForbiddenException("Access denied: Non-system users cannot search users");
+    if (actor != null) {
+      throw new ForbiddenException("Access denied: Account search is unavailable to clients");
     }
   }
 }

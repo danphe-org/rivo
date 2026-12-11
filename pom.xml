@@ -35,7 +35,6 @@
         <module>rivo-common</module>
         <module>rivo-repository</module>
         <module>rivo-service</module>
-        <module>rivo-web-system</module>
         <module>rivo-web-client</module>
     </modules>
 

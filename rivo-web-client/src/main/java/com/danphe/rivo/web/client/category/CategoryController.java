@@ -1,10 +1,7 @@
 package com.danphe.rivo.web.client.category;
 
-import com.danphe.rivo.common.category.CategoryDomain;
 import com.danphe.rivo.common.library.base.rest.RestResponse;
-import com.danphe.rivo.common.masterdataitem.MasterDataItemDomain;
 import com.danphe.rivo.service.api.CategoryService;
-import com.danphe.rivo.web.client.masterdataitem.MasterDataItemResponseDto;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,9 +22,8 @@ public class CategoryController {
 
   @GetMapping
   public ResponseEntity<?> getAll(@RequestParam(required = false, defaultValue = "false") boolean includeItems) {
-    List<CategoryDomain> categories = service.getCategoriesFromMasterData(includeItems);
-    List<CategoryResponseDto> response = categories.stream()
-        .map(CategoryResponseDto::fromDomain)
+    List<CategoryResponseDto> response = service.getAll(includeItems).stream()
+        .map(CategoryResponseDto::from)
         .toList();
     return RestResponse.ok(response);
   }
@@ -39,15 +35,13 @@ public class CategoryController {
 
   @GetMapping("/{code}")
   public ResponseEntity<?> getByCode(@PathVariable String code) {
-    CategoryDomain category = service.getCategoryFromMasterDataByCode(code, false);
-    return RestResponse.ok(CategoryResponseDto.fromDomain(category));
+    return RestResponse.ok(CategoryResponseDto.from(service.getByCode(code)));
   }
 
   @GetMapping("/{code}/items")
   public ResponseEntity<?> getItemsByCategory(@PathVariable String code) {
-    List<MasterDataItemDomain> items = service.getItemsByCategory(code);
-    List<MasterDataItemResponseDto> response = items.stream()
-        .map(MasterDataItemResponseDto::from)
+    List<ActivityResponseDto> response = service.getItemsByCategory(code).stream()
+        .map(ActivityResponseDto::from)
         .toList();
     return RestResponse.ok(response);
   }

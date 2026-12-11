@@ -115,7 +115,7 @@
                       </include>
                 )
             </if>
-            <if test="(filter.admin == null or !filter.admin) and (filter.confirmedOnly == null or !filter.confirmedOnly)">
+            <if test="filter.confirmedOnly == null or !filter.confirmedOnly">
                 <choose>
                     <when test="filter.viewerId != null and filter.viewerId != ''">
                         AND NOT <include refid="com.danphe.rivo.repository.internal.safety.PlayerSafetyMapper.blockBetween">

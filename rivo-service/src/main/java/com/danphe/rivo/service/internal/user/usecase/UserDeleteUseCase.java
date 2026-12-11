@@ -34,7 +34,7 @@ public class UserDeleteUseCase extends AbstractDeleteUseCase<UserDomain, Void> {
     userRepository.findById(req.getId())
         .orElseThrow(() -> new NotFoundException("User not found with id: " + req.getId()));
 
-    if (actor != null && !actor.isSystemUser()) {
+    if (actor != null) {
       if (!req.getId().equalsIgnoreCase(actor.getId())) {
         throw new ForbiddenException("Access denied: You cannot delete another user");
       }
