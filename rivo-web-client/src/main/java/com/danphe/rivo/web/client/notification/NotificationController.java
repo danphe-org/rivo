@@ -5,6 +5,7 @@ import com.danphe.rivo.common.library.base.rest.RestResponse;
 import com.danphe.rivo.common.notification.NotificationFilter;
 import com.danphe.rivo.service.api.NotificationService;
 import com.danphe.rivo.web.client.security.ClientUserPrincipal;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,7 +29,7 @@ public class NotificationController {
 
   @PostMapping("/search")
   public ResponseEntity<?> search(
-      @RequestBody NotificationFilter filter,
+      @Valid @RequestBody NotificationFilter filter,
       @AuthenticationPrincipal ClientUserPrincipal principal) {
     return RestResponse.ok(
         service.search(principal.getUser().getId(), filter).map(NotificationResponse::from));

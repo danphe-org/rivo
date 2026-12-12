@@ -17,8 +17,8 @@ This document is the single source of truth for Frontend (FE) client application
 
 ### Base URLs & Service Discovery
 - **Client Portal API Base URL**: `http://localhost:8022/api/client`
-- **Interactive Swagger Documentation**: [`http://localhost:8022/swagger-ui.html`](http://localhost:8022/swagger-ui.html)
-- **OpenAPI Schema (JSON)**: [`http://localhost:8022/v3/api-docs`](http://localhost:8022/v3/api-docs)
+- **Interactive Swagger Documentation**: [`http://localhost:8022/swagger-ui.html`](http://localhost:8022/swagger-ui.html), available only when `SWAGGER_ENABLED=true` (disabled by default)
+- **OpenAPI Schema (JSON)**: [`http://localhost:8022/v3/api-docs`](http://localhost:8022/v3/api-docs), available only when `SWAGGER_ENABLED=true` (disabled by default)
 - **Frontend Vite Dev Proxy**: `http://localhost:5173` (proxies `/api/client` → `http://localhost:8022`)
 
 ### Global Response Envelope (`ResponseTemplate<T>`)
@@ -94,7 +94,7 @@ Endpoints ending in `/search` return `Page<T>` inside the envelope `data` proper
 
 ### Standard Filter Body (`AbstractFilter`)
 
-Paginated search requests use `AbstractFilter`. The optional integer fields `pageNumber` and `pageSize` default to 1 and 10.
+Paginated search requests use `AbstractFilter`. `pageNumber` defaults to 1 and is limited to 1–1,000. `pageSize` defaults to 10 and is limited to 1–100. `searchParameter` is limited to 200 characters and `ids` to 100 entries.
 
 ```json
 {
@@ -113,7 +113,12 @@ Paginated search requests use `AbstractFilter`. The optional integer fields `pag
   - **Bearer Header**: `Authorization: Bearer <token>` for non-browser / mobile clients.
 - **CORS & Credentials**:
   - Frontend fetch / axios requests **MUST** include credentials (`credentials: 'include'` in `fetch` or `withCredentials: true` in `axios`).
-  - Allowed origins in development: `http://localhost:3000`, `http://localhost:5173`, `http://localhost:8000`, `http://localhost:8022`.
+  - Configure `CORS_ALLOWED_ORIGINS` as a comma-separated list of exact origins. The development defaults are `http://localhost:3000`, `http://localhost:5173`, `http://localhost:8000`, and `http://localhost:8022`; production must use only the deployed HTTPS web origins.
+- **Request limits and abuse controls**:
+  - JSON request bodies require a known `Content-Length` and are limited to 64 KiB.
+  - Client API traffic is limited to 1,200 requests per minute per client address by each backend instance. Login, registration, OTP, password, OAuth exchange, and account deletion additionally allow 5 requests per minute per address. Configure `TRUSTED_PROXY_ADDRESSES` only with exact reverse-proxy addresses; the proxy must replace or append `X-Forwarded-For` correctly. Tune the general limit with `API_REQUESTS_PER_MINUTE` for expected shared-network traffic.
+  - These application limits do not replace a provider firewall, WAF, or DDoS mitigation service. Enforce edge rate limits and connection/request timeouts before traffic reaches the backend.
+  - Docker publishes the API on loopback by default. Production traffic must pass through a reverse proxy/WAF on HTTPS; opening port 8022 directly bypasses those protections. Set `SERVER_BIND_ADDRESS=0.0.0.0` only for local LAN device testing.
 
 ---
 
@@ -848,6 +853,68 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Request** — `requestId` is a UUID path parameter. No body.
 - **Response** — HTTP 200 with the same confirmed match envelope and fields as the example in section 5.8.
 - **Errors** — HTTP 400 for an invalid UUID, HTTP 403 for anyone outside the match, or HTTP 404 if no confirmed match exists.
+
+### 5.10 Confirmed-Match Messages
+
+Messages are available only to the two participants in an active, confirmed opponent match. Every request requires a signed-in client bearer token. The server checks match participation and blocking status for each request. Blocking either participant hides the conversation and prevents reads and sends. Messages are plain text, limited to 100 characters, and the first version does not support attachments or deletion.
+
+#### List conversations
+
+- **Method and path** — `POST /api/client/messages/conversations/search`
+- **Permission** — Authenticated client.
+- **Request body** — `limit` (1–50) and optional `before: { at, id }` cursor. Omit `before` to load the newest conversations.
+- **Response** — `data.data` contains at most `limit` conversations, `data.hasMore` indicates whether older conversations remain, and `data.nextBefore` is the cursor for the next request. A conversation contains `matchId`, `matchRequestId`, `otherPlayerName`, `game`, `matchedOn`, `activityAt`, and nullable `lastMessage` / `lastMessageAt`.
+- Conversations are sorted by most recent activity. Refresh the first page to update recent activity and append older pages using the returned cursor.
+
+```json
+{
+  "code": "0",
+  "message": "Success",
+  "data": {
+   "data": [
+    {
+      "matchId": "10000000-0000-4000-8000-000000000004",
+      "matchRequestId": "10000000-0000-4000-8000-000000000002",
+      "otherPlayerName": "Aarav",
+      "game": "Futsal",
+      "matchedOn": "2026-12-12T09:00:00",
+      "activityAt": "2026-12-12T09:10:00",
+      "lastMessage": "See you at the court!",
+      "lastMessageAt": "2026-12-12T09:10:00"
+    }
+   ],
+   "hasMore": false,
+   "nextBefore": null
+  },
+  "time": "2026-12-12T09:10:01"
+}
+```
+
+#### Search a conversation
+
+- **Method and path** — `POST /api/client/messages/{matchId}/search`
+- **Permission** — Either confirmed participant.
+- **Request body** — `limit` (1–50) and at most one cursor: `before: { at, id }` for older messages or `after: { at, id }` for newer messages. Omit both cursors to load the newest page.
+
+```json
+{"limit": 50}
+```
+
+- **Response** — `data.data` contains the messages, `data.hasMore` indicates whether more messages exist in the requested direction, and `data.nextBefore` is the cursor for loading older messages. Each message contains `id`, `matchId`, `senderId`, `senderName`, `receiverId`, `receiverName`, `content`, and `createdOn`. The server derives the receiver from the other confirmed participant. Initial and older pages are newest first and can be reversed for display. Poll with `after` set to the newest message cursor to retrieve only new messages. Cursors use `(createdOn, id)` to keep same-timestamp ordering stable; the API does not calculate totals or use offsets.
+- **Errors** — HTTP 404 when the match does not exist, is no longer active/confirmed, the caller is not a participant, or either participant has blocked the other.
+
+#### Send a message
+
+- **Method and path** — `POST /api/client/messages/{matchId}`
+- **Permission** — Either confirmed participant.
+- **Request body** — `content`, required nonblank text up to 100 characters.
+
+```json
+{"content": "See you at the court!"}
+```
+
+- **Response** — The created message in the standard envelope, including the server-derived `receiverId` and `receiverName`.
+- **Errors** — HTTP 400 for blank or oversized text; HTTP 404 if the match is not available to the caller or either participant has blocked the other.
 
 ## 6. Categories and Activities
 

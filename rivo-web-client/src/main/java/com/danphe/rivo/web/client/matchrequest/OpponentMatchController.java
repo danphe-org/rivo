@@ -6,6 +6,7 @@ import com.danphe.rivo.common.library.base.rest.RestResponse;
 import com.danphe.rivo.common.matchrequest.MatchRequestResponseDomain;
 import com.danphe.rivo.service.api.OpponentMatchService;
 import com.danphe.rivo.web.client.security.ClientUserPrincipal;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,7 +39,7 @@ public class OpponentMatchController {
   @PostMapping("/responses/search")
   public ResponseEntity<?> searchResponses(
       @PathVariable UUID requestId,
-      @RequestBody OpponentResponseFilter filter,
+      @Valid @RequestBody OpponentResponseFilter filter,
       @AuthenticationPrincipal ClientUserPrincipal principal) {
     Page<MatchRequestResponseDomain> page =
         service.searchResponses(requestId.toString(), principal.getUser().getId(), filter);

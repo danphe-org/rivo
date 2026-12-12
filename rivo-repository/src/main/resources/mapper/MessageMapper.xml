@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.danphe.rivo.repository.internal.message.MessageMapper">
+
+    <select id="findConversations" resultType="com.danphe.rivo.common.message.MessageConversationDomain">
+        WITH available_conversations AS (
+            SELECT m.id::text AS match_id,
+                   m.match_request_id::text AS match_request_id,
+                   CASE WHEN m.requester_id = #{actorId}::uuid THEN opponent.name ELSE requester.name END AS other_player_name,
+                   mr.game,
+                   m.created_on AS matched_on,
+                   COALESCE(latest.created_on, m.created_on) AS activity_at,
+                   latest.content AS last_message,
+                   latest.created_on AS last_message_at
+            FROM client.matches m
+            JOIN client.match_requests mr ON mr.id = m.match_request_id
+            JOIN client.client_users requester ON requester.id = m.requester_id
+            JOIN client.client_users opponent ON opponent.id = m.opponent_id
+            LEFT JOIN LATERAL (
+                SELECT mm.content, mm.created_on
+                FROM client.match_messages mm
+                WHERE mm.match_id = m.id
+                ORDER BY mm.created_on DESC, mm.id DESC
+                LIMIT 1
+            ) latest ON TRUE
+            WHERE (m.requester_id = #{actorId}::uuid OR m.opponent_id = #{actorId}::uuid)
+              AND NOT m.deleted AND m.active
+              AND NOT mr.deleted AND mr.active AND mr.status = 'MATCHED'
+              AND NOT requester.deleted AND requester.active
+              AND NOT opponent.deleted AND opponent.active
+              AND NOT EXISTS (
+                  SELECT 1 FROM client.player_blocks b
+                  WHERE (b.blocker_id = m.requester_id AND b.blocked_id = m.opponent_id)
+                     OR (b.blocker_id = m.opponent_id AND b.blocked_id = m.requester_id)
+              )
+        )
+        SELECT * FROM available_conversations
+        <if test="beforeAt != null and beforeId != null">
+            WHERE (activity_at, match_id::uuid) &lt; (#{beforeAt}, #{beforeId}::uuid)
+        </if>
+        ORDER BY activity_at DESC, match_id::uuid DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findMatch" resultType="com.danphe.rivo.common.message.MessageMatchDomain">
+        SELECT m.id::text AS id,
+               m.requester_id::text AS requester_id,
+               m.opponent_id::text AS opponent_id,
+               requester.name AS requester_name,
+               opponent.name AS opponent_name
+        FROM client.matches m
+        JOIN client.match_requests mr ON mr.id = m.match_request_id
+        JOIN client.client_users requester ON requester.id = m.requester_id
+        JOIN client.client_users opponent ON opponent.id = m.opponent_id
+        WHERE m.id = #{matchId}::uuid
+          AND (m.requester_id = #{actorId}::uuid OR m.opponent_id = #{actorId}::uuid)
+          AND NOT m.deleted AND m.active
+          AND NOT mr.deleted AND mr.active AND mr.status = 'MATCHED'
+          AND NOT requester.deleted AND requester.active
+          AND NOT opponent.deleted AND opponent.active
+    </select>
+
+    <select id="searchMessages" resultType="com.danphe.rivo.common.message.ChatMessageDomain">
+        SELECT mm.id::text AS id,
+               mm.match_id::text AS match_id,
+               mm.sender_id::text AS sender_id,
+               sender.name AS sender_name,
+               mm.receiver_id::text AS receiver_id,
+               receiver.name AS receiver_name,
+               mm.content,
+               mm.created_on
+        FROM client.match_messages mm
+        JOIN client.matches m ON m.id = mm.match_id
+        JOIN client.match_requests mr ON mr.id = m.match_request_id
+        JOIN client.client_users sender ON sender.id = mm.sender_id
+        JOIN client.client_users receiver ON receiver.id = mm.receiver_id
+        WHERE mm.match_id = #{matchId}::uuid
+          AND (m.requester_id = #{actorId}::uuid OR m.opponent_id = #{actorId}::uuid)
+          AND NOT m.deleted AND m.active
+          AND NOT mr.deleted AND mr.active AND mr.status = 'MATCHED'
+          AND NOT sender.deleted AND sender.active
+          AND NOT receiver.deleted AND receiver.active
+          AND NOT EXISTS (
+              SELECT 1 FROM client.player_blocks b
+              WHERE (b.blocker_id = m.requester_id AND b.blocked_id = m.opponent_id)
+                 OR (b.blocker_id = m.opponent_id AND b.blocked_id = m.requester_id)
+          )
+        <if test="beforeAt != null and beforeId != null">
+          AND (mm.created_on, mm.id) &lt; (#{beforeAt}, #{beforeId}::uuid)
+        </if>
+        <if test="afterAt != null and afterId != null">
+          AND (mm.created_on, mm.id) &gt; (#{afterAt}, #{afterId}::uuid)
+        </if>
+        ORDER BY mm.created_on
+        <choose>
+          <when test="afterAt != null and afterId != null">ASC</when>
+          <otherwise>DESC</otherwise>
+        </choose>, mm.id
+        <choose>
+          <when test="afterAt != null and afterId != null">ASC</when>
+          <otherwise>DESC</otherwise>
+        </choose>
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insertMessage">
+        INSERT INTO client.match_messages
+            (id, match_id, sender_id, receiver_id, content, created_on)
+        SELECT #{id}::uuid, m.id, #{senderId}::uuid, #{receiverId}::uuid,
+               #{content}, #{createdOn}
+        FROM client.matches m
+        JOIN client.match_requests mr ON mr.id = m.match_request_id
+        JOIN client.client_users sender ON sender.id = #{senderId}::uuid
+        JOIN client.client_users receiver ON receiver.id = #{receiverId}::uuid
+        WHERE m.id = #{matchId}::uuid
+          AND (m.requester_id = #{senderId}::uuid OR m.opponent_id = #{senderId}::uuid)
+          AND ((m.requester_id = #{senderId}::uuid AND m.opponent_id = #{receiverId}::uuid)
+            OR (m.opponent_id = #{senderId}::uuid AND m.requester_id = #{receiverId}::uuid))
+          AND NOT m.deleted AND m.active
+          AND NOT mr.deleted AND mr.active AND mr.status = 'MATCHED'
+          AND NOT sender.deleted AND sender.active
+          AND NOT receiver.deleted AND receiver.active
+          AND NOT EXISTS (
+              SELECT 1 FROM client.player_blocks b
+              WHERE (b.blocker_id = m.requester_id AND b.blocked_id = m.opponent_id)
+                 OR (b.blocker_id = m.opponent_id AND b.blocked_id = m.requester_id)
+          )
+    </insert>
+</mapper>

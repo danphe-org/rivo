@@ -133,11 +133,11 @@ public class AppConfig {
   }
 
   public boolean isJwtCookieSecure() {
-    return env.getBoolean("JWT_COOKIE_SECURE", false);
+    return env.getBoolean("JWT_COOKIE_SECURE", true);
   }
 
   public boolean isSessionCookieSecure() {
-    return env.getBoolean("SESSION_COOKIE_SECURE", false);
+    return env.getBoolean("SESSION_COOKIE_SECURE", true);
   }
 
   public String getEmailHost() {

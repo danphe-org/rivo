@@ -69,7 +69,7 @@ public class MatchRequestController {
 
   @PostMapping("/search")
   public ResponseEntity<?> search(
-      @RequestBody(required = false) MatchRequestFilter filter,
+      @Valid @RequestBody(required = false) MatchRequestFilter filter,
       @AuthenticationPrincipal ClientUserPrincipal principal) {
     if (filter == null) {
       filter = new MatchRequestFilter();

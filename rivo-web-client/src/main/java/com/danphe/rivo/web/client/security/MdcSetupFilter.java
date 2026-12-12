@@ -31,6 +31,12 @@ public class MdcSetupFilter extends OncePerRequestFilter {
   public static final String SESSION_COOKIE_NAME = "SESSION_TRACE";
   private static final int SESSION_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
+  private final ClientIpResolver clientIpResolver;
+
+  public MdcSetupFilter(ClientIpResolver clientIpResolver) {
+    this.clientIpResolver = clientIpResolver;
+  }
+
   @Value("${session.cookie.secure:false}")
   private boolean cookieSecure;
 
@@ -52,7 +58,7 @@ public class MdcSetupFilter extends OncePerRequestFilter {
       response.addHeader(HttpHeaders.SET_COOKIE, buildSessionCookie(sessionId).toString());
     }
     MDC.put(SESSION_ID_MDC_KEY, sessionId);
-    MDC.put(IP_MDC_KEY, resolveClientIp(request));
+    MDC.put(IP_MDC_KEY, clientIpResolver.resolve(request));
 
     try {
       chain.doFilter(request, response);
@@ -63,18 +69,6 @@ public class MdcSetupFilter extends OncePerRequestFilter {
       MDC.remove("user");
       RequestContextHolder.clear();
     }
-  }
-
-  public static String resolveClientIp(HttpServletRequest request) {
-    String xff = request.getHeader("X-Forwarded-For");
-    if (xff != null && !xff.isBlank()) {
-      return xff.split(",")[0].trim();
-    }
-    String realIp = request.getHeader("X-Real-IP");
-    if (realIp != null && !realIp.isBlank()) {
-      return realIp.trim();
-    }
-    return request.getRemoteAddr();
   }
 
   public ResponseCookie newSessionCookie() {

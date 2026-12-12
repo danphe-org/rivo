@@ -24,12 +24,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   private final JwtTokenProvider jwtProvider;
   private final UserService userService;
+  private final ClientIpResolver clientIpResolver;
 
   public JwtAuthenticationFilter(
       JwtTokenProvider jwtProvider,
-      @org.springframework.beans.factory.annotation.Qualifier("clientUserService") UserService userService) {
+      @org.springframework.beans.factory.annotation.Qualifier("clientUserService") UserService userService,
+      ClientIpResolver clientIpResolver) {
     this.jwtProvider = jwtProvider;
     this.userService = userService;
+    this.clientIpResolver = clientIpResolver;
   }
 
   @Override
@@ -52,7 +55,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
               ApplicationRequestContext ctx = new ApplicationRequestContext();
               ctx.setId(user.getId());
               ctx.setSubject(user.getEmail());
-              ctx.setIp(MdcSetupFilter.resolveClientIp(request));
+              ctx.setIp(clientIpResolver.resolve(request));
               ctx.setSessionId(MDC.get("sessionId"));
               ctx.setAgent(request.getHeader("User-Agent"));
               ctx.setResource(ApiRequestResourceType.WEB_CLIENT.getValue());
