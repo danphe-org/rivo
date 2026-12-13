@@ -6,6 +6,7 @@ import com.danphe.rivo.common.library.base.dao.entity.EntityConverter;
 import com.danphe.rivo.common.library.base.exception.AppException;
 import com.danphe.rivo.common.library.base.exception.ForbiddenException;
 import com.danphe.rivo.common.library.base.exception.NotFoundException;
+import com.danphe.rivo.common.matchrequest.CostSharingRule;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.danphe.rivo.common.matchrequest.MatchRequestStatus;
 import com.danphe.rivo.common.matchrequest.MatchRequestType;
@@ -55,6 +56,12 @@ public class MatchRequestUpdateUseCase
     MatchRequestType updatedType = req.getRequestType() == null
         ? existingType : MatchRequestType.fromString(req.getRequestType());
     validateOpponentTransition(req, existingType, updatedType);
+    CostSharingRule currentRule = existing.getCostSharingRule();
+    CostSharingRule updatedRule = req.getCostSharingRule() == null ? currentRule : req.getCostSharingRule();
+    if (existing.isCostSharingLocked() && updatedRule != currentRule) {
+      throw new AppException("The cost sharing rule cannot change after a challenge is accepted");
+    }
+    MatchRequestCostSharingValidator.validate(updatedRule, updatedType);
     LocalDateTime updatedTime = req.getTime() == null ? existing.getTime() : req.getTime();
     boolean rescheduled = req.getTime() != null && !req.getTime().equals(existing.getTime());
     if (updatedType == MatchRequestType.OPPONENT && (existingType != updatedType || rescheduled)) {
@@ -98,6 +105,10 @@ public class MatchRequestUpdateUseCase
     domain.setRequestedBy(oldDomain.getRequestedBy());
     domain.setCreatedBy(oldDomain.getCreatedBy());
     domain.setCreatedOn(oldDomain.getCreatedOn());
+    domain.setCostSharingLocked(oldDomain.isCostSharingLocked());
+    if (domain.getCostSharingRule() == null) {
+      domain.setCostSharingRule(oldDomain.getCostSharingRule());
+    }
     if (actor != null) {
       domain.setLastModifiedBy(actor.getId());
     }

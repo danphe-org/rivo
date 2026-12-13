@@ -21,6 +21,7 @@ public class MatchRequestEntityConverter
     entity.setMessage(domain.getMessage());
     entity.setTime(domain.getTime());
     entity.setDurationMinutes(domain.getDurationMinutes());
+    entity.setCostSharingRule(domain.getCostSharingRule());
     entity.setLocation(domain.getLocation());
     entity.setPlayersNeeded(domain.getPlayersNeeded());
     entity.setUrgent(domain.isUrgent());
@@ -42,6 +43,8 @@ public class MatchRequestEntityConverter
     domain.setMessage(entity.getMessage());
     domain.setTime(entity.getTime());
     domain.setDurationMinutes(entity.getDurationMinutes());
+    domain.setCostSharingRule(entity.getCostSharingRule());
+    domain.setCostSharingLocked(entity.isCostSharingLocked());
     domain.setLocation(entity.getLocation());
     domain.setPlayersNeeded(entity.getPlayersNeeded());
     domain.setUrgent(entity.isUrgent());

@@ -23,6 +23,8 @@ public class MatchRequestDomain extends AbstractDomain {
   private String message;
   private LocalDateTime time;
   private Integer durationMinutes;
+  private CostSharingRule costSharingRule;
+  private boolean costSharingLocked;
   private String location;
   private Integer playersNeeded;
   private boolean urgent;

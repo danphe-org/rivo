@@ -1,5 +1,6 @@
 package com.danphe.rivo.web.client.matchrequest;
 
+import com.danphe.rivo.common.matchrequest.CostSharingRule;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDateTime;
@@ -16,6 +17,7 @@ public record MatchRequestResponseDto(
     String message,
     LocalDateTime time,
     Integer durationMinutes,
+    CostSharingRule costSharingRule,
     String location,
     Integer playersNeeded,
     boolean urgent,
@@ -39,6 +41,7 @@ public record MatchRequestResponseDto(
         domain.getMessage(),
         domain.getTime(),
         domain.getDurationMinutes(),
+        domain.getCostSharingRule(),
         domain.getLocation(),
         domain.getPlayersNeeded(),
         domain.isUrgent(),

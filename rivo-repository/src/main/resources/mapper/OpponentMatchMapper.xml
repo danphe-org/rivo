@@ -51,11 +51,12 @@
     </insert>
 
     <select id="findMatch" resultType="com.danphe.rivo.common.matchrequest.ConfirmedMatchDomain">
-        SELECT id::text AS id, match_request_id::text AS match_request_id,
-               accepted_response_id::text AS accepted_response_id, requester_id::text AS requester_id,
-               opponent_id::text AS opponent_id, created_on
-        FROM client.matches
-        WHERE match_request_id = #{requestId}::uuid AND NOT deleted AND active
+        SELECT m.id::text AS id, m.match_request_id::text AS match_request_id,
+               m.accepted_response_id::text AS accepted_response_id, m.requester_id::text AS requester_id,
+               m.opponent_id::text AS opponent_id, m.created_on, r.cost_sharing_rule
+        FROM client.matches m
+        JOIN client.match_requests r ON r.id = m.match_request_id
+        WHERE m.match_request_id = #{requestId}::uuid AND NOT m.deleted AND m.active
     </select>
 
     <insert id="insertMatch">

@@ -11,4 +11,5 @@ public class ConfirmedMatchDomain extends AbstractDomain {
   private String acceptedResponseId;
   private String requesterId;
   private String opponentId;
+  private CostSharingRule costSharingRule;
 }

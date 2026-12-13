@@ -30,7 +30,9 @@ public class MatchRequestAddUseCase
 
   @Override
   protected void validate(MatchRequestDomain req) {
-    if (MatchRequestType.fromString(req.getRequestType()) == MatchRequestType.OPPONENT) {
+    MatchRequestType type = req.getMatchRequestType();
+    MatchRequestCostSharingValidator.validate(req.getCostSharingRule(), type);
+    if (type == MatchRequestType.OPPONENT) {
       MatchRequestScheduleValidator.validateChallengeTime(req.getTime());
     }
     MatchRequestScheduleValidator.validateDuration(req.getDurationMinutes(), req.getTime());

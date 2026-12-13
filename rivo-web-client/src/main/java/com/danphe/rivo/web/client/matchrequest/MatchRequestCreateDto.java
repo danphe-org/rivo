@@ -1,5 +1,6 @@
 package com.danphe.rivo.web.client.matchrequest;
 
+import com.danphe.rivo.common.matchrequest.CostSharingRule;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Max;
@@ -32,6 +33,9 @@ public record MatchRequestCreateDto(
     @Max(value = 1440, message = "Duration cannot exceed 24 hours")
     Integer durationMinutes,
 
+    @Pattern(regexp = "SPLIT_EVENLY|LOSING_SIDE_PAYS|FREE", message = "Choose a valid cost sharing rule")
+    String costSharingRule,
+
     @Size(max = 255, message = "Location cannot exceed 255 characters")
     String location,
 
@@ -50,6 +54,7 @@ public record MatchRequestCreateDto(
     domain.setMessage(message);
     domain.setTime(time);
     domain.setDurationMinutes(durationMinutes);
+    domain.setCostSharingRule(costSharingRule == null ? null : CostSharingRule.valueOf(costSharingRule));
     domain.setLocation(location);
     domain.setPlayersNeeded(playersNeeded);
     domain.setUrgent(Boolean.TRUE.equals(urgent));

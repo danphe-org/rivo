@@ -535,6 +535,16 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 > 2. **`game` validation**: Must match an activity listed under that category by code or title (e.g. `Futsal` under `SPORTS`; `Valorant` under `E_SPORTS`). Cross-category submissions (e.g. `category: "SPORTS"` with `game: "Valorant"`) will fail with an HTTP 400 error.
 > 3. Frontend applications should always populate Category and Game selectors dynamically from the category API (`GET /api/client/categories/tree` or `GET /api/client/categories/{code}/items`).
 
+The optional string field `costSharingRule` specifies who pays. Show the chosen rule on the match details and before a player responds to a challenge or the poster accepts a response.
+
+| Value | Opponent challenge | Teammate request |
+| --- | --- | --- |
+| `SPLIT_EVENLY` | Split 50/50. Each side pays half. | Split evenly among players. |
+| `LOSING_SIDE_PAYS` | Loser pays. On a draw, each side pays half. | Unavailable. |
+| `FREE` | There is no cost. | There is no cost. |
+
+Show **Not specified** when the response omits `costSharingRule`, including for existing requests without a rule.
+
 ### 5.1 Create Match Request (`POST /api/client/match-requests`)
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
 - **Method**: `POST`
@@ -549,6 +559,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
     "message": "Looking for 2 players to join our futsal team tonight!",
     "time": "2026-11-08T19:00:00",
     "durationMinutes": 60,
+    "costSharingRule": "SPLIT_EVENLY",
     "location": "Dillibazar Futsal Arena, Kathmandu",
     "playersNeeded": 2,
     "urgent": true
@@ -561,6 +572,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   - `message`: string, optional, `@Size(max = 2000)`
   - `time`: string (ISO 8601 local date-time). Required for `OPPONENT` and must be at least six hours ahead of the server's current local time. Optional for `TEAMMATE`.
   - `durationMinutes`: optional integer from 1 to 1440. Requires a start time. The estimated end is the start time plus this duration.
+  - `costSharingRule`: optional string, one of `SPLIT_EVENLY`, `LOSING_SIDE_PAYS`, or `FREE`. An omitted or null value leaves the rule unspecified. Unknown values and `LOSING_SIDE_PAYS` on teammate requests return HTTP 400.
   - `location`: string, optional, `@Size(max = 255)`
   - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players wanted when `requestType` is `TEAMMATE` (defaults to 1 if omitted). Ignored/null for `OPPONENT` requests. Also accepts `playersCount` and `numberOfPlayers`.
   - `urgent`: boolean, optional (defaults to `false`)
@@ -607,6 +619,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
       "message": "Looking for 2 players to join our futsal team tonight!",
       "time": "2026-11-08T19:00:00",
       "durationMinutes": 60,
+      "costSharingRule": "SPLIT_EVENLY",
       "location": "Dillibazar Futsal Arena, Kathmandu",
       "playersNeeded": 2,
       "urgent": true,
@@ -627,7 +640,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Path**: `/api/client/match-requests/{id}`
 - **Path Parameters**: `id` (UUID string)
 - **Visibility** — Players can view future and unscheduled posts, their own past posts, and past confirmed opponent posts they participated in. An unavailable past post returns HTTP 403. A post hidden by a block returns HTTP 404.
-- **Response**: `200 OK` (`MatchRequestResponseDto`). Match responses, including search results, include `durationMinutes` only when it is set.
+- **Response**: `200 OK` (`MatchRequestResponseDto`). Match responses, including search results, include `durationMinutes` and `costSharingRule` when set.
 
 ### 5.3 Update Match Request by ID (`PUT /api/client/match-requests/{id}`)
 - **Authority / Permission**: Authenticated (🔑 **AUTHENTICATED**)
@@ -647,6 +660,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
     "message": "Updated match notes: need 2 more players now",
     "time": "2026-11-08T20:00:00",
     "durationMinutes": 90,
+    "costSharingRule": "FREE",
     "location": "Dillibazar Futsal Arena, Kathmandu",
     "playersNeeded": 2,
     "urgent": false
@@ -660,6 +674,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
   - `message`: string, optional, `@Size(max = 2000)`
   - `time`: string (ISO 8601 local date-time), optional. When rescheduling an `OPPONENT` challenge or switching a request to `OPPONENT`, the resulting time must be at least six hours ahead of the server's current local time. The API returns the same HTTP 400 error as creation if that requirement fails.
   - `durationMinutes`: optional integer from 1 to 1440 with an existing or supplied start time. Send 0 to clear it. Omitting it or sending null preserves the current duration, including when the start moves.
+  - `costSharingRule`: optional string with the same values as creation. Omit it or send null to keep the current rule. The rule must be valid for the resulting request type. Changing it after a challenge response is accepted returns HTTP 400.
   - `location`: string, optional, `@Size(max = 255)`
   - `playersNeeded`: integer, optional (`@Min(1)`, `@Max(100)`). Number of players needed for teammate requests.
   - `urgent`: boolean, optional
@@ -743,6 +758,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
           "category": "5v5 Casual",
           "message": "Looking for 3 players to join our futsal team tonight!",
           "time": "2026-10-30T19:00:00",
+          "costSharingRule": "SPLIT_EVENLY",
           "location": "Dillibazar Futsal Arena, Kathmandu",
           "playersNeeded": 3,
           "urgent": true,
@@ -825,8 +841,8 @@ Used by customers/players to find opponents or teammates for sports and gaming s
 - **Authority / Permission** — **AUTHENTICATED**. Only the original poster.
 - **Method and path** — `POST /api/client/match-requests/{requestId}/responses/{responseId}/accept`.
 - **Request** — `requestId` and `responseId` are UUID path parameters. No body.
-- **Behavior** — The server marks the open opponent request `MATCHED` and creates a confirmed match with the poster and selected responder in one transaction. Other responses stay in the history. Retrying acceptance of the same response returns the same confirmed match.
-- **Response** — HTTP 200.
+- **Behavior** — The server marks the open opponent request `MATCHED`, creates a confirmed match with the poster and selected responder, and locks the cost sharing rule in one transaction. Other responses stay in the history. Retrying acceptance of the same response returns the same confirmed match.
+- **Response** — HTTP 200. The confirmed match includes the optional string `costSharingRule` when the request has a rule.
 
   ```json
   {
@@ -838,6 +854,7 @@ Used by customers/players to find opponents or teammates for sports and gaming s
       "acceptedResponseId": "10000000-0000-4000-8000-000000000001",
       "requesterId": "10000000-0000-4000-8000-000000000005",
       "opponentId": "10000000-0000-4000-8000-000000000003",
+      "costSharingRule": "LOSING_SIDE_PAYS",
       "createdOn": "2026-11-27T09:06:00"
     },
     "time": "2026-11-27T09:06:00"
