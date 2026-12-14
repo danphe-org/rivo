@@ -10,7 +10,6 @@ public class UserFilter extends AbstractFilter {
   private String name;
   private String email;
   private String role;
-  private String phone;
   private Boolean verified;
 
   @Override
@@ -21,7 +20,6 @@ public class UserFilter extends AbstractFilter {
     return switch (sortField.toLowerCase()) {
       case "name" -> "name";
       case "email" -> "email";
-      case "phone" -> "phone";
       case "modifiedon", "lastmodifiedon" -> "last_modified_on";
       case "active" -> "active";
       default -> "created_on";

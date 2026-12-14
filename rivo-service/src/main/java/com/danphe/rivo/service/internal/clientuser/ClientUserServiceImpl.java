@@ -133,11 +133,6 @@ public class ClientUserServiceImpl implements ClientUserService {
   }
 
   @Override
-  public Optional<UserDomain> findByPhone(String phone) {
-    return repository.findByPhone(phone);
-  }
-
-  @Override
   public Optional<UserDomain> findOne(UserFilter filter) {
     return repository.findOne(filter);
   }

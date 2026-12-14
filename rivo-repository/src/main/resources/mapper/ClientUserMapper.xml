@@ -11,7 +11,6 @@
         <result property="email"          column="email"/>
         <result property="password"       column="password"/>
         <result property="credentialVersion" column="credential_version"/>
-        <result property="phone"          column="phone"/>
         <result property="avatarId"       column="avatar_id"/>
         <result property="verified"       column="verified"/>
         <result property="createdOn"      column="created_on"        javaType="java.time.LocalDateTime"/>
@@ -44,7 +43,7 @@
     </resultMap>
 
     <sql id="baseColumns">
-        id, name, email, password, phone, verified, avatar_id, credential_version,
+        id, name, email, password, verified, avatar_id, credential_version,
         created_on, created_by, last_modified_on, last_modified_by,
         deleted_on, deleted_by, active, deleted, remark, version
     </sql>
@@ -69,9 +68,6 @@
             <if test="filter.email != null and filter.email != ''">
                 AND LOWER(email) = LOWER(#{filter.email})
             </if>
-            <if test="filter.phone != null and filter.phone != ''">
-                AND phone = #{filter.phone}
-            </if>
             <if test="filter.verified != null">
                 AND verified = #{filter.verified}
             </if>
@@ -90,7 +86,6 @@
                 AND (
                     LOWER(name) LIKE LOWER(CONCAT('%', #{filter.searchParameter}, '%'))
                     OR LOWER(email) LIKE LOWER(CONCAT('%', #{filter.searchParameter}, '%'))
-                    OR phone LIKE CONCAT('%', #{filter.searchParameter}, '%')
                 )
             </if>
             <if test="filter.active != null">
@@ -152,19 +147,13 @@
         WHERE LOWER(email) = LOWER(#{email})
     </select>
 
-    <select id="findByPhone" resultMap="clientUserResultMap">
-        SELECT <include refid="baseColumns"/>
-        FROM client.client_users
-        WHERE phone = #{phone}
-    </select>
-
     <insert id="insert">
         INSERT INTO client.client_users (
-            id, name, email, password, phone, verified, avatar_id,
+            id, name, email, password, verified, avatar_id,
             created_on, created_by, last_modified_on, last_modified_by,
             active, deleted, remark, version
         ) VALUES (
-            #{id}::uuid, #{name}, #{email}, #{password}, #{phone}, #{verified}, #{avatarId},
+            #{id}::uuid, #{name}, #{email}, #{password}, #{verified}, #{avatarId},
             #{createdOn}, #{createdBy}, #{lastModifiedOn}, #{lastModifiedBy},
             #{active}, #{deleted}, #{remark}, #{version}
         )
@@ -175,7 +164,6 @@
         <set>
             <if test="name != null">name = #{name},</if>
             <if test="email != null">email = #{email},</if>
-            <if test="phone != null">phone = #{phone},</if>
             <if test="avatarId != null">
                 avatar_id = NULLIF(#{avatarId}, 'initials'),
             </if>

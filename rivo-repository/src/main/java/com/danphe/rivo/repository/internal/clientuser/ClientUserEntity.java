@@ -14,7 +14,6 @@ public class ClientUserEntity extends AbstractEntity {
   private String password;
 
   private long credentialVersion;
-  private String phone;
   private String avatarId;
   private Boolean verified;
 }

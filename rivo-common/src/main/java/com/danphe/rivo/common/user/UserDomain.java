@@ -29,7 +29,6 @@ public class UserDomain extends AbstractDomain {
 
   private long credentialVersion;
 
-  private String phone;
   private String avatarId;
 
   @Builder.Default

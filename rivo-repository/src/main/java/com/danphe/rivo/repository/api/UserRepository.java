@@ -9,5 +9,4 @@ public interface UserRepository extends AbstractDao<UserDomain, UserFilter> {
 
   Optional<UserDomain> findByEmail(String email);
 
-  Optional<UserDomain> findByPhone(String phone);
 }

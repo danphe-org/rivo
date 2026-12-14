@@ -187,7 +187,6 @@ Paginated search requests use `AbstractFilter`. `pageNumber` defaults to 1 and i
       "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       "name": "Jane Doe",
       "email": "customer@example.com",
-      "phone": "+1234567890",
       "role": "CLIENT",
       "roles": [
         {
@@ -223,7 +222,6 @@ Paginated search requests use `AbstractFilter`. `pageNumber` defaults to 1 and i
     "name": "Jane Doe",
     "email": "jane.doe@example.com",
     "password": "SecurePassword123!",
-    "phone": "+1234567890"
   }
   ```
 - **Verification Workflow**:
@@ -241,7 +239,6 @@ Paginated search requests use `AbstractFilter`. `pageNumber` defaults to 1 and i
       "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       "name": "Jane Doe",
       "email": "jane.doe@example.com",
-      "phone": "+1234567890",
       "role": "CLIENT",
       "roles": [
         {
@@ -297,7 +294,6 @@ Paginated search requests use `AbstractFilter`. `pageNumber` defaults to 1 and i
       "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       "name": "Jane Doe",
       "email": "jane.doe@example.com",
-      "phone": "+1234567890",
       "role": "CLIENT",
       "roles": [
         {
@@ -465,7 +461,6 @@ Enable the routes with `GOOGLE_OAUTH_ENABLED=true`, a Google Web OAuth client ID
     "name": "Jane Doe",
     "email": "jane.doe@example.com",
     "password": "SecurePassword123!",
-    "phone": "+1234567890"
   }
   ```
 - **Response**: `200 OK` (`UserResponse`)
@@ -494,7 +489,6 @@ Enable the routes with `GOOGLE_OAUTH_ENABLED=true`, a Google Web OAuth client ID
   {
     "name": "Jane Doe Updated",
     "email": "jane.doe@example.com",
-    "phone": "+1987654321",
     "avatarId": "basketball"
   }
   ```

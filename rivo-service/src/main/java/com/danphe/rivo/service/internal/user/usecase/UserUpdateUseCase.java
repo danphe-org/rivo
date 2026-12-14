@@ -16,8 +16,6 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
 
   private static final Pattern EMAIL_PATTERN =
       Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
-  private static final Pattern PHONE_PATTERN =
-      Pattern.compile("^[+]?[0-9]{7,20}$");
 
   private final ClientUserRepository userRepository;
   private final UserDomain actor;
@@ -73,16 +71,6 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
       }
     }
 
-    if (req.getPhone() != null && !req.getPhone().trim().isBlank()) {
-      String trimmedPhone = req.getPhone().trim();
-      if (!PHONE_PATTERN.matcher(trimmedPhone).matches()) {
-        throw new AppException("Phone number must contain between 7 and 20 digits");
-      }
-      Optional<UserDomain> existing = userRepository.findByPhone(trimmedPhone);
-      if (existing.isPresent() && !existing.get().getId().equalsIgnoreCase(req.getId())) {
-        throw new AppException("User with phone '" + trimmedPhone + "' already exists");
-      }
-    }
   }
 
   @Override
@@ -97,12 +85,6 @@ public class UserUpdateUseCase extends AbstractUpdateUseCase<UserDomain, UserDom
       domain.setEmail(domain.getEmail().trim().toLowerCase());
     } else {
       domain.setEmail(oldDomain.getEmail());
-    }
-
-    if (domain.getPhone() != null) {
-      domain.setPhone(domain.getPhone().trim());
-    } else {
-      domain.setPhone(oldDomain.getPhone());
     }
 
     domain.setRoles(oldDomain.getRoles());

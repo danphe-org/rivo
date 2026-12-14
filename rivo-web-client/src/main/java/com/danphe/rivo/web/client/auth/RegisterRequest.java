@@ -12,15 +12,13 @@ public record RegisterRequest(
     @Email(message = "Invalid email format")
     String email,
 
-    String password,
-    String phone
+    String password
 ) {
   public UserDomain toDomain() {
     UserDomain domain = new UserDomain();
     domain.setName(name);
     domain.setEmail(email);
     domain.setPassword(password);
-    domain.setPhone(phone);
     return domain;
   }
 }

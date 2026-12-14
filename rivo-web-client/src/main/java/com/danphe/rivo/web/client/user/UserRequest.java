@@ -7,7 +7,6 @@ public record UserRequest(
     String name,
     String email,
     String password,
-    String phone,
     @Pattern(
         regexp = "initials|football|basketball|badminton|running|volleyball|cricket|tennis|cycling|gaming",
         message = "Choose an available profile avatar")
@@ -18,7 +17,6 @@ public record UserRequest(
     domain.setName(name);
     domain.setEmail(email);
     domain.setPassword(password);
-    domain.setPhone(phone);
     return domain;
   }
 }

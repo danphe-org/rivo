@@ -144,16 +144,6 @@ public class ClientUserRepositoryImpl implements ClientUserRepository {
   }
 
   @Override
-  public Optional<UserDomain> findByPhone(String phone) {
-    UserDomain domain = Optional.ofNullable(mapper.findByPhone(phone)).map(converter::toDomain).orElse(null);
-    if (domain != null) {
-      domain.setRoles(roleConverter.toDomainList(mapper.findRolesByUserId(domain.getId())));
-      return Optional.of(domain);
-    }
-    return Optional.empty();
-  }
-
-  @Override
   public Optional<UserDomain> findOne(UserFilter filter) {
     filter.setPageSize(1);
     filter.setPageNumber(1);

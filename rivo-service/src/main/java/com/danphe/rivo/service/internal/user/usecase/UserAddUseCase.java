@@ -23,8 +23,6 @@ public class UserAddUseCase extends AbstractAddUseCase<UserDomain, UserDomain> {
 
   private static final Pattern EMAIL_PATTERN =
       Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
-  private static final Pattern PHONE_PATTERN =
-      Pattern.compile("^[+]?[0-9]{7,20}$");
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
@@ -76,16 +74,6 @@ public class UserAddUseCase extends AbstractAddUseCase<UserDomain, UserDomain> {
       throw new AppException("User with email '" + trimmedEmail + "' already exists");
     }
 
-    if (req.getPhone() != null && !req.getPhone().trim().isBlank()) {
-      String trimmedPhone = req.getPhone().trim();
-      if (!PHONE_PATTERN.matcher(trimmedPhone).matches()) {
-        throw new AppException("Phone number must contain between 7 and 20 digits");
-      }
-      if (userRepository.findByPhone(trimmedPhone).isPresent()) {
-        throw new AppException("User with phone '" + trimmedPhone + "' already exists");
-      }
-    }
-
     if (req.getPassword() != null && !req.getPassword().isBlank()) {
       PasswordValidator.validate(req.getPassword());
     }
@@ -95,12 +83,6 @@ public class UserAddUseCase extends AbstractAddUseCase<UserDomain, UserDomain> {
   protected void preProcessing(UserDomain domain) {
     domain.setName(domain.getName().trim());
     domain.setEmail(domain.getEmail().trim().toLowerCase());
-    if (domain.getPhone() != null && !domain.getPhone().trim().isBlank()) {
-      domain.setPhone(domain.getPhone().trim());
-    } else {
-      domain.setPhone(null);
-    }
-
     if (domain.getPassword() != null && !domain.getPassword().isBlank()) {
       domain.setPassword(passwordEncoder.encode(domain.getPassword()));
     }

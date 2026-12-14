@@ -42,8 +42,6 @@ public interface ClientUserMapper {
 
   ClientUserEntity findByEmail(@Param("email") String email);
 
-  ClientUserEntity findByPhone(@Param("phone") String phone);
-
   List<ClientUserEntity> findAll(@Param("filter") UserFilter filter);
 
   List<ClientUserEntity> findAllWithoutPagination(@Param("filter") UserFilter filter);

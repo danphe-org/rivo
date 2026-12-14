@@ -24,7 +24,6 @@ public interface UserService {
 
   Optional<UserDomain> findByEmail(String email);
 
-  Optional<UserDomain> findByPhone(String phone);
 
   Optional<UserDomain> findOne(UserFilter filter);
 
