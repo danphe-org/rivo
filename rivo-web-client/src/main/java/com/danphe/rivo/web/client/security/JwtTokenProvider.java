@@ -5,7 +5,10 @@ import com.danphe.rivo.common.user.UserDomain;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.io.DecodingException;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.WeakKeyException;
+import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
@@ -34,6 +37,14 @@ public class JwtTokenProvider {
 
   public JwtTokenProvider(EnvConfigProvider envConfig) {
     this.envConfig = envConfig;
+  }
+
+  @PostConstruct
+  void validateConfiguration() {
+    signingKey();
+    if (accessTokenExpiryMs <= 0 || refreshTokenExpiryMs <= 0) {
+      throw new IllegalStateException("JWT access and refresh token lifetimes must be positive");
+    }
   }
 
   public String generateAccessToken(UserDomain user) {
@@ -120,8 +131,12 @@ public class JwtTokenProvider {
     }
     try {
       return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
-    } catch (Exception e) {
-      return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    } catch (DecodingException | WeakKeyException notUsableAsBase64) {
+      try {
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+      } catch (WeakKeyException weakKey) {
+        throw new IllegalStateException("JWT_SECRET must provide at least 32 bytes of signing key material", weakKey);
+      }
     }
   }
 }

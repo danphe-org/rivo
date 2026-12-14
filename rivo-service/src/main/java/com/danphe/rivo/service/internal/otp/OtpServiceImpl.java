@@ -1,6 +1,7 @@
 package com.danphe.rivo.service.internal.otp;
 
 import com.danphe.rivo.common.otp.OtpPurpose;
+import com.danphe.rivo.common.otp.OtpVerificationRejectedException;
 import com.danphe.rivo.repository.api.ClientOtpRepository;
 import com.danphe.rivo.service.api.OtpSender;
 import com.danphe.rivo.service.api.OtpService;
@@ -37,6 +38,7 @@ public class OtpServiceImpl implements OtpService {
   }
 
   @Override
+  @Transactional(noRollbackFor = OtpVerificationRejectedException.class)
   public boolean verifyOtp(String identifier, String plainOtp, OtpPurpose purpose) {
     OtpVerifyUseCase useCase = new OtpVerifyUseCase(repository, passwordEncoder);
     return useCase.execute(new OtpVerifyCommand(identifier, plainOtp, purpose));

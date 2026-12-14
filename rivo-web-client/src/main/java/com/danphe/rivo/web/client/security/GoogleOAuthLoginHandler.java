@@ -1,14 +1,13 @@
 package com.danphe.rivo.web.client.security;
 
 import com.danphe.rivo.common.library.base.exception.AppException;
-import com.danphe.rivo.common.user.UserDomain;
-import com.danphe.rivo.service.api.ClientUserService;
-import com.danphe.rivo.service.api.MobileOAuthTicketService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
@@ -20,21 +19,17 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 final class GoogleOAuthLoginHandler implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
 
-  private final ClientUserService users;
-  private final JwtTokenProvider tokens;
-  private final MobileOAuthTicketService mobileTickets;
+  private static final Logger log = LoggerFactory.getLogger(GoogleOAuthLoginHandler.class);
+
+  private final ClientAuthSessions sessions;
   private final URI frontendUrl;
   private final URI mobileRedirectUri;
 
   GoogleOAuthLoginHandler(
-      ClientUserService users,
-      JwtTokenProvider tokens,
-      MobileOAuthTicketService mobileTickets,
+      ClientAuthSessions sessions,
       URI frontendUrl,
       URI mobileRedirectUri) {
-    this.users = users;
-    this.tokens = tokens;
-    this.mobileTickets = mobileTickets;
+    this.sessions = sessions;
     this.frontendUrl = frontendUrl;
     this.mobileRedirectUri = mobileRedirectUri;
   }
@@ -61,10 +56,10 @@ final class GoogleOAuthLoginHandler implements AuthenticationSuccessHandler, Aut
       return;
     }
 
-    UserDomain user;
+    ClientAuthSessions.GoogleSignIn signIn;
     try {
-      user = users.signInWithGoogle(subject, email.trim().toLowerCase(Locale.ROOT),
-          profileName(identity.getFullName()));
+      signIn = sessions.signInWithGoogle(subject, email.trim().toLowerCase(Locale.ROOT),
+          profileName(identity.getFullName()), mobileContext == null ? null : mobileContext.codeChallenge());
     } catch (AppException failure) {
       redirect(response, mobileContext,
           "409".equals(failure.getExceptionType().getCode()) ? "account_exists" : "failed", null);
@@ -72,19 +67,13 @@ final class GoogleOAuthLoginHandler implements AuthenticationSuccessHandler, Aut
     } catch (DuplicateKeyException concurrentRegistration) {
       redirect(response, mobileContext, "failed", null);
       return;
-    }
-    if (mobileContext != null) {
-      try {
-        String ticket = mobileTickets.issue(user.getId(), mobileContext.codeChallenge());
-        redirect(response, mobileContext, "success", ticket);
-      } catch (RuntimeException failure) {
-        redirect(response, mobileContext, "failed", null);
-      }
+    } catch (RuntimeException failure) {
+      log.error("Could not prepare the Google sign-in session", failure);
+      redirect(response, mobileContext, "failed", null);
       return;
     }
-    response.addHeader(HttpHeaders.SET_COOKIE, tokens.accessTokenCookie(tokens.generateAccessToken(user)).toString());
-    response.addHeader(HttpHeaders.SET_COOKIE, tokens.refreshTokenCookie(tokens.generateRefreshToken(user)).toString());
-    redirect(response, null, "success", null);
+    signIn.cookies().forEach(cookie -> response.addHeader(HttpHeaders.SET_COOKIE, cookie));
+    redirect(response, mobileContext, "success", signIn.ticket());
   }
 
   @Override

@@ -219,12 +219,20 @@
         WHERE id = #{id}::uuid
     </update>
 
-    <select id="lockAccountForDeletionByEmail" resultMap="clientUserResultMap">
+    <select id="lockAccountByEmail" resultMap="clientUserResultMap" useCache="false" flushCache="true">
         SELECT <include refid="baseColumns"/>
         FROM client.client_users
         WHERE LOWER(email) = LOWER(#{email}) AND deleted = false
         FOR UPDATE
     </select>
+
+    <update id="markRegistrationVerified">
+        UPDATE client.client_users
+        SET verified = true,
+            last_modified_on = CURRENT_TIMESTAMP,
+            last_modified_by = 'OTP_VERIFICATION'
+        WHERE id = #{id}::uuid AND active AND NOT deleted AND NOT verified
+    </update>
 
     <update id="cancelMatchesWithDeletedOpponent">
         UPDATE client.match_requests AS post

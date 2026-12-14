@@ -68,7 +68,7 @@
         WHERE id = #{id}::uuid
     </update>
 
-    <select id="findLatestActiveByIdentifierAndPurpose" resultMap="clientOtpResultMap">
+    <sql id="latestActiveOtp">
         SELECT <include refid="baseColumns"/>
         FROM client.client_otps
         WHERE LOWER(identifier) = LOWER(#{identifier})
@@ -78,6 +78,15 @@
           AND active = true
         ORDER BY created_on DESC
         LIMIT 1
+    </sql>
+
+    <select id="findLatestActiveByIdentifierAndPurpose" resultMap="clientOtpResultMap">
+        <include refid="latestActiveOtp"/>
+    </select>
+
+    <select id="lockLatestActiveByIdentifierAndPurpose" resultMap="clientOtpResultMap" useCache="false" flushCache="true">
+        <include refid="latestActiveOtp"/>
+        FOR UPDATE
     </select>
 
     <update id="invalidateExistingByIdentifierAndPurpose">

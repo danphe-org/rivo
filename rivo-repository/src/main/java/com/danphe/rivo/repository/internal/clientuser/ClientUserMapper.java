@@ -22,7 +22,9 @@ public interface ClientUserMapper {
 
   void replacePassword(@Param("id") String id, @Param("passwordHash") String passwordHash);
 
-  ClientUserEntity lockAccountForDeletionByEmail(@Param("email") String email);
+  ClientUserEntity lockAccountByEmail(@Param("email") String email);
+
+  int markRegistrationVerified(@Param("id") String id);
 
   void cancelMatchesWithDeletedOpponent(@Param("id") String id);
 

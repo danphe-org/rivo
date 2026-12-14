@@ -7,5 +7,7 @@ public interface ClientUserService extends UserService {
 
   UserDomain registerWithVerification(UserDomain domain);
 
-  void markVerified(String userId);
+  UserDomain verifyRegistration(String email, String code);
+
+  void resendRegistrationOtp(String email);
 }

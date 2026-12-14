@@ -13,6 +13,9 @@ public interface ClientOtpMapper {
   ClientOtpEntity findLatestActiveByIdentifierAndPurpose(
       @Param("identifier") String identifier, @Param("purpose") String purpose);
 
+  ClientOtpEntity lockLatestActiveByIdentifierAndPurpose(
+      @Param("identifier") String identifier, @Param("purpose") String purpose);
+
   int invalidateExistingByIdentifierAndPurpose(
       @Param("identifier") String identifier, @Param("purpose") String purpose);
 }

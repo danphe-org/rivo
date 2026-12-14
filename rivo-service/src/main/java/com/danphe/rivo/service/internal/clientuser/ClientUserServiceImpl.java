@@ -1,8 +1,8 @@
 package com.danphe.rivo.service.internal.clientuser;
 
 import com.danphe.rivo.common.library.base.common.Page;
-import com.danphe.rivo.common.library.base.exception.NotFoundException;
 import com.danphe.rivo.common.otp.OtpPurpose;
+import com.danphe.rivo.common.otp.OtpVerificationRejectedException;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.common.user.UserFilter;
 import com.danphe.rivo.common.user.UserRole;
@@ -16,7 +16,6 @@ import com.danphe.rivo.service.internal.user.usecase.UserDeleteUseCase;
 import com.danphe.rivo.service.internal.user.usecase.UserGetUseCase;
 import com.danphe.rivo.service.internal.user.usecase.UserSearchUseCase;
 import com.danphe.rivo.service.internal.user.usecase.UserUpdateUseCase;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -47,11 +46,13 @@ public class ClientUserServiceImpl implements ClientUserService {
   }
 
   @Override
+  @Transactional
   public UserDomain insert(UserDomain domain) {
     return insert(domain, null);
   }
 
   @Override
+  @Transactional
   public UserDomain insert(UserDomain domain, UserDomain actor) {
     UserAddUseCase useCase = new UserAddUseCase(this.converter, this.auditDao, this.repository, this.passwordEncoder, actor);
     return useCase.execute(domain);
@@ -86,14 +87,16 @@ public class ClientUserServiceImpl implements ClientUserService {
   }
 
   @Override
-  public void markVerified(String userId) {
-    UserDomain user = repository.findById(userId)
-        .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
-    user.setVerified(true);
-    user.setActive(true);
-    user.setLastModifiedOn(LocalDateTime.now());
-    user.setLastModifiedBy("OTP_VERIFICATION");
-    repository.update(user);
+  @Transactional(noRollbackFor = OtpVerificationRejectedException.class)
+  public UserDomain verifyRegistration(String email, String code) {
+    return new ClientRegistrationOtpUseCase(repository, otpService)
+        .execute(new ClientRegistrationOtpUseCase.Request(email, code));
+  }
+
+  @Override
+  @Transactional
+  public void resendRegistrationOtp(String email) {
+    new ClientRegistrationOtpUseCase(repository, otpService).resend(email);
   }
 
   @Override
@@ -105,6 +108,7 @@ public class ClientUserServiceImpl implements ClientUserService {
   }
 
   @Override
+  @Transactional
   public void delete(String id, UserDomain actor) {
     UserDomain domain = new UserDomain();
     domain.setId(id);

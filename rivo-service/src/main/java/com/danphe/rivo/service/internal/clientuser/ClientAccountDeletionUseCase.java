@@ -32,7 +32,7 @@ final class ClientAccountDeletionUseCase implements UseCase<ClientAccountDeletio
 
   private Optional<UserDomain> validate(Request request) {
     var account = request.userId() == null
-        ? users.lockAccountForDeletionByEmail(request.email().trim())
+        ? users.lockAccountByEmail(request.email().trim())
         : users.lockPasswordAccountById(request.userId());
     String hash = account.map(UserDomain::getPassword).orElse(unavailableAccountHash);
     boolean passwordMatches;

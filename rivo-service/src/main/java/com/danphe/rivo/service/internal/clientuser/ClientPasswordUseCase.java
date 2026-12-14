@@ -2,6 +2,7 @@ package com.danphe.rivo.service.internal.clientuser;
 
 import com.danphe.rivo.common.library.base.exception.AppException;
 import com.danphe.rivo.common.otp.OtpPurpose;
+import com.danphe.rivo.common.otp.OtpVerificationRejectedException;
 import com.danphe.rivo.common.library.base.service.api.UseCase;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.repository.api.ClientOtpRepository;
@@ -62,7 +63,7 @@ final class ClientPasswordUseCase implements UseCase<ClientPasswordUseCase.Comma
     var user = account.get();
     try {
       if (!otp.verifyOtp(user.getEmail(), code, RESET)) return false;
-    } catch (AppException invalidCode) {
+    } catch (OtpVerificationRejectedException invalidCode) {
       return false;
     }
     replacePassword(user, newPassword);

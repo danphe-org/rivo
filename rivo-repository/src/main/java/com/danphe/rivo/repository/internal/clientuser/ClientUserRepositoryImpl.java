@@ -95,8 +95,13 @@ public class ClientUserRepositoryImpl implements ClientUserRepository {
   }
 
   @Override
-  public Optional<UserDomain> lockAccountForDeletionByEmail(String email) {
-    return Optional.ofNullable(mapper.lockAccountForDeletionByEmail(email)).map(converter::toDomain);
+  public Optional<UserDomain> lockAccountByEmail(String email) {
+    return Optional.ofNullable(mapper.lockAccountByEmail(email)).map(converter::toDomain);
+  }
+
+  @Override
+  public boolean markRegistrationVerified(String id) {
+    return mapper.markRegistrationVerified(id) == 1;
   }
 
   @Override

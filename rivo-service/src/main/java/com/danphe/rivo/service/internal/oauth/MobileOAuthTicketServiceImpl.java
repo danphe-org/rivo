@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MobileOAuthTicketServiceImpl implements MobileOAuthTicketService {
@@ -25,6 +26,7 @@ public class MobileOAuthTicketServiceImpl implements MobileOAuthTicketService {
   }
 
   @Override
+  @Transactional
   public String issue(String userId, String codeChallenge) {
     if (codeChallenge == null || !codeChallenge.matches("[A-Za-z0-9_-]{43}")) {
       throw new IllegalArgumentException("Invalid PKCE challenge.");

@@ -1,6 +1,5 @@
 package com.danphe.rivo.web.client.security;
 
-import com.danphe.rivo.service.api.ClientUserService;
 import java.net.URI;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -27,9 +26,7 @@ public class GoogleOAuthConfig {
   @Order(1)
   public SecurityFilterChain googleOAuthChain(
       HttpSecurity http,
-      ClientUserService users,
-      JwtTokenProvider tokens,
-      com.danphe.rivo.service.api.MobileOAuthTicketService mobileTickets,
+      ClientAuthSessions sessions,
       @Value("${rivo.oauth.google.client-id}") String clientId,
       @Value("${rivo.oauth.google.client-secret}") String clientSecret,
       @Value("${rivo.oauth.google.callback-url}") URI callbackUrl,
@@ -48,7 +45,7 @@ public class GoogleOAuthConfig {
     var authorizationRequestResolver = new MobileOAuthAuthorizationRequestResolver(
         registrations, OAUTH_PATH + "/authorize");
     GoogleOAuthLoginHandler handler = new GoogleOAuthLoginHandler(
-        users, tokens, mobileTickets, frontendUrl, mobileRedirectUri);
+        sessions, frontendUrl, mobileRedirectUri);
 
     http.securityMatcher(OAUTH_PATH + "/**")
         .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())

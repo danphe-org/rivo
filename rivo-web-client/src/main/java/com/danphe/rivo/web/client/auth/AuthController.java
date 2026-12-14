@@ -1,15 +1,12 @@
 package com.danphe.rivo.web.client.auth;
 
-import com.danphe.rivo.common.library.base.exception.AppException;
-import com.danphe.rivo.common.library.base.exception.NotFoundException;
 import com.danphe.rivo.common.library.base.exception.UnauthorizedException;
 import com.danphe.rivo.common.library.base.rest.RestResponse;
-import com.danphe.rivo.common.otp.OtpPurpose;
 import com.danphe.rivo.common.user.RefreshTokenRequest;
 import com.danphe.rivo.common.user.UserDomain;
 import com.danphe.rivo.service.api.ClientUserService;
-import com.danphe.rivo.service.api.OtpService;
 import com.danphe.rivo.service.api.UserService;
+import com.danphe.rivo.web.client.security.ClientAuthSessions;
 import com.danphe.rivo.web.client.security.ClientUserPrincipal;
 import com.danphe.rivo.web.client.security.JwtTokenProvider;
 import com.danphe.rivo.web.client.security.MdcSetupFilter;
@@ -39,27 +36,27 @@ public class AuthController {
 
   private final UserService userService;
   private final ClientUserService clientUserService;
-  private final OtpService otpService;
+  private final ClientAuthSessions sessions;
   private final JwtTokenProvider jwtProvider;
   private final PasswordEncoder passwordEncoder;
   private final MdcSetupFilter mdcSetupFilter;
 
   public AuthController(
       @Qualifier("clientUserService") ClientUserService clientUserService,
-      OtpService otpService,
+      ClientAuthSessions sessions,
       JwtTokenProvider jwtProvider,
       PasswordEncoder passwordEncoder,
       MdcSetupFilter mdcSetupFilter) {
     this.userService = clientUserService;
     this.clientUserService = clientUserService;
-    this.otpService = otpService;
+    this.sessions = sessions;
     this.jwtProvider = jwtProvider;
     this.passwordEncoder = passwordEncoder;
     this.mdcSetupFilter = mdcSetupFilter;
   }
 
   @PostMapping("/login")
-  public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+  public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
     UserDomain user = userService.findByEmail(request.email())
         .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
@@ -75,13 +72,7 @@ public class AuthController {
       throw new UnauthorizedException("Account is not verified. Please verify your OTP.");
     }
 
-    String accessToken = jwtProvider.generateAccessToken(user);
-    String refreshToken = jwtProvider.generateRefreshToken(user);
-
-    response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.accessTokenCookie(accessToken).toString());
-    response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.refreshTokenCookie(refreshToken).toString());
-
-    return RestResponse.ok(UserResponse.withTokens(user, accessToken, refreshToken));
+    return sessions.withCookies(user);
   }
 
   @PostMapping("/register")
@@ -91,38 +82,13 @@ public class AuthController {
   }
 
   @PostMapping("/verify-otp")
-  public ResponseEntity<?> verifyOtp(
-      @Valid @RequestBody VerifyOtpRequest request, HttpServletResponse response) {
-    UserDomain user = userService.findByEmail(request.email().trim().toLowerCase())
-        .orElseThrow(() -> new NotFoundException("User not found with email: " + request.email()));
-
-    if (user.isVerified()) {
-      throw new AppException("Account is already verified");
-    }
-
-    otpService.verifyOtp(user.getEmail(), request.otp().trim(), OtpPurpose.REGISTRATION);
-    clientUserService.markVerified(user.getId());
-    user.setVerified(true);
-
-    String accessToken = jwtProvider.generateAccessToken(user);
-    String refreshToken = jwtProvider.generateRefreshToken(user);
-
-    response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.accessTokenCookie(accessToken).toString());
-    response.addHeader(HttpHeaders.SET_COOKIE, jwtProvider.refreshTokenCookie(refreshToken).toString());
-
-    return RestResponse.ok(UserResponse.withTokens(user, accessToken, refreshToken));
+  public ResponseEntity<?> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+    return sessions.verifyRegistration(request.email(), request.otp());
   }
 
   @PostMapping("/resend-otp")
   public ResponseEntity<?> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
-    UserDomain user = userService.findByEmail(request.email().trim().toLowerCase())
-        .orElseThrow(() -> new NotFoundException("User not found with email: " + request.email()));
-
-    if (user.isVerified()) {
-      throw new AppException("Account is already verified");
-    }
-
-    otpService.resendOtp(user.getEmail(), OtpPurpose.REGISTRATION);
+    clientUserService.resendRegistrationOtp(request.email());
     return RestResponse.ok(Map.of("message", "OTP resent successfully"));
   }
 

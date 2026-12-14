@@ -44,6 +44,7 @@ public class MatchRequestServiceImpl implements MatchRequestService {
   }
 
   @Override
+  @Transactional
   public MatchRequestDomain insert(MatchRequestDomain domain, UserDomain actor) {
     return new MatchRequestAddUseCase(converter, auditDao, repository, catalogValidator, actor).execute(domain);
   }
@@ -61,6 +62,7 @@ public class MatchRequestServiceImpl implements MatchRequestService {
   }
 
   @Override
+  @Transactional
   public void delete(String id, UserDomain actor) {
     MatchRequestDomain domain = new MatchRequestDomain();
     domain.setId(id);

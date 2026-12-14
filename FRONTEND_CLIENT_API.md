@@ -280,13 +280,14 @@ Paginated search requests use `AbstractFilter`. `pageNumber` defaults to 1 and i
   - `otp` must be a 6-digit number string (`^[0-9]{6}$`).
   - Maximum 5 attempts allowed before OTP is invalidated.
   - Validates OTP within its 5-minute validity window.
-  - On success, marks user `verified: true` and issues JWT access and refresh cookies.
+  - On success, consumes the OTP, marks the account `verified: true`, and prepares JWT access and refresh cookies in one transaction. If verification or session preparation fails unexpectedly, the database changes are rolled back. Incorrect codes still count toward the attempt limit.
 - **Cookies Set**:
   - `access_token`: HttpOnly; Path=/; Max-Age=86400 (24 hours); SameSite=Lax
   - `refresh_token`: HttpOnly; Path=/; Max-Age=604800 (7 days); SameSite=Lax
 - **Errors**:
   - `400 Bad Request`: Invalid OTP (`{"code": "400", "message": "Invalid OTP. 4 attempt(s) remaining."}`), expired OTP (`{"code": "400", "message": "OTP has expired. Please request a new OTP."}`), maximum attempts exceeded (`{"code": "400", "message": "Maximum verification attempts exceeded. Please request a new OTP."}`), or already verified (`{"code": "400", "message": "Account is already verified"}`).
   - `404 Not Found`: User not found with email.
+  - `500 Internal Server Error`: Verification or session preparation failed. Retry with the same code while it is still valid. If an earlier request already verified the account, sign in with the account password.
 - **Response**: `200 OK` (`UserResponse` with tokens, `verified: true`).
   ```json
   {

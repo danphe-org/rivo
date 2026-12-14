@@ -14,7 +14,9 @@ public interface ClientUserRepository extends UserRepository {
 
   void replacePassword(String id, String passwordHash);
 
-  Optional<UserDomain> lockAccountForDeletionByEmail(String email);
+  Optional<UserDomain> lockAccountByEmail(String email);
+
+  boolean markRegistrationVerified(String id);
 
   boolean purgeAccount(String id, String email);
 

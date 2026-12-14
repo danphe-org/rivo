@@ -45,6 +45,12 @@ public class ClientOtpRepositoryImpl implements ClientOtpRepository {
   }
 
   @Override
+  public Optional<OtpDomain> lockLatestActiveByIdentifierAndPurpose(String identifier, String purpose) {
+    return Optional.ofNullable(mapper.lockLatestActiveByIdentifierAndPurpose(identifier, purpose))
+        .map(converter::toDomain);
+  }
+
+  @Override
   public void invalidateExistingByIdentifierAndPurpose(String identifier, String purpose) {
     mapper.invalidateExistingByIdentifierAndPurpose(identifier, purpose);
   }
