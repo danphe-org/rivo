@@ -25,4 +25,8 @@ public interface MatchRequestMapper {
   List<MatchRequestEntity> findAllWithoutPagination(@Param("filter") MatchRequestFilter filter);
 
   int countAll(@Param("filter") MatchRequestFilter filter);
+
+  void lockDailyCreationSlot(@Param("requestedBy") String requestedBy);
+
+  int countCreatedToday(@Param("requestedBy") String requestedBy);
 }

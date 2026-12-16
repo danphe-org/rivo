@@ -9,4 +9,8 @@ public interface MatchRequestRepository extends AbstractDao<MatchRequestDomain, 
   Optional<MatchRequestDomain> findByIdForUpdate(String id);
 
   void markMatched(String id, String actorId);
+
+  void lockDailyCreationSlot(String requestedBy);
+
+  int countCreatedToday(String requestedBy);
 }

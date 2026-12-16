@@ -67,6 +67,16 @@ public class MatchRequestRepositoryImpl implements MatchRequestRepository {
   }
 
   @Override
+  public void lockDailyCreationSlot(String requestedBy) {
+    mapper.lockDailyCreationSlot(requestedBy);
+  }
+
+  @Override
+  public int countCreatedToday(String requestedBy) {
+    return mapper.countCreatedToday(requestedBy);
+  }
+
+  @Override
   public Optional<MatchRequestDomain> findOne(MatchRequestFilter filter) {
     filter.setPageSize(1);
     filter.setPageNumber(1);

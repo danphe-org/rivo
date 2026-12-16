@@ -174,6 +174,23 @@
         </where>
     </sql>
 
+    <select id="lockDailyCreationSlot" resultType="int">
+        SELECT 1
+        FROM (SELECT pg_advisory_xact_lock(hashtextextended(#{requestedBy}, 0))) AS daily_lock
+    </select>
+
+    <select id="countCreatedToday" resultType="int">
+        WITH kathmandu_now AS (
+            SELECT clock_timestamp() AT TIME ZONE 'Asia/Kathmandu' AS local_now
+        )
+        SELECT COUNT(*)
+        FROM client.match_requests, kathmandu_now
+        WHERE requested_by = #{requestedBy}::uuid
+          AND created_on &gt;= (date_trunc('day', local_now) AT TIME ZONE 'Asia/Kathmandu')
+          AND created_on &lt; ((date_trunc('day', local_now) + INTERVAL '1 day')
+                              AT TIME ZONE 'Asia/Kathmandu')
+    </select>
+
     <select id="findAll" resultMap="matchRequestResultMap">
         SELECT <include refid="selectColumns"/>
         FROM client.match_requests mr

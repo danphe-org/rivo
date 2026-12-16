@@ -1,6 +1,7 @@
 package com.danphe.rivo.service.internal.matchrequest.usecase;
 
 import com.danphe.rivo.common.abstracts.AbstractAddUseCase;
+import com.danphe.rivo.common.library.base.exception.AppException;
 import com.danphe.rivo.common.library.base.dao.api.AbstractDao;
 import com.danphe.rivo.common.library.base.dao.entity.EntityConverter;
 import com.danphe.rivo.common.matchrequest.MatchRequestDomain;
@@ -15,6 +16,7 @@ public class MatchRequestAddUseCase
     extends AbstractAddUseCase<MatchRequestDomain, MatchRequestDomain> {
 
   private final MatchRequestCatalogValidator catalogValidator;
+  private final MatchRequestRepository repository;
   private final UserDomain actor;
 
   public MatchRequestAddUseCase(
@@ -25,11 +27,19 @@ public class MatchRequestAddUseCase
       UserDomain actor) {
     super(converter, auditDao, repository);
     this.catalogValidator = catalogValidator;
+    this.repository = repository;
     this.actor = actor;
   }
 
   @Override
   protected void validate(MatchRequestDomain req) {
+    if (actor != null) {
+      repository.lockDailyCreationSlot(actor.getId());
+      if (repository.countCreatedToday(actor.getId()) > 0) {
+        throw new AppException(
+            "You can post one challenge per day. Try again after midnight.");
+      }
+    }
     MatchRequestType type = req.getMatchRequestType();
     MatchRequestCostSharingValidator.validate(req.getCostSharingRule(), type);
     if (type == MatchRequestType.OPPONENT) {

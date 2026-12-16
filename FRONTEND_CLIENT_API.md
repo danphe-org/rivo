@@ -545,6 +545,7 @@ Show **Not specified** when the response omits `costSharingRule`, including for 
 - **Method**: `POST`
 - **Path**: `/api/client/match-requests`
 - **Description**: Creates a new match request looking for opponents or teammates. Only logged-in users can create requests. `requestedBy` is automatically set to the authenticated user's ID. When looking for teammates (`requestType` = `TEAMMATE`), you can specify the number of players needed via `playersNeeded` (defaults to 1). For opponent challenges (`requestType` = `OPPONENT`), `playersNeeded` is automatically set to null.
+- **Daily limit**: Each signed-in client can create one match request per calendar day in Nepal time (`Asia/Kathmandu`). The limit resets at midnight. Deleted requests still count for that day.
 - **Request Body (`MatchRequestCreateDto`)**:
   ```json
   {
