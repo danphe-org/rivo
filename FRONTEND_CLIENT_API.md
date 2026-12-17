@@ -876,7 +876,7 @@ Messages are available only to the two participants in an active, confirmed oppo
 - **Method and path** — `POST /api/client/messages/conversations/search`
 - **Permission** — Authenticated client.
 - **Request body** — `limit` (1–50) and optional `before: { at, id }` cursor. Omit `before` to load the newest conversations.
-- **Response** — `data.data` contains at most `limit` conversations, `data.hasMore` indicates whether older conversations remain, and `data.nextBefore` is the cursor for the next request. A conversation contains `matchId`, `matchRequestId`, `otherPlayerName`, `game`, `matchedOn`, `activityAt`, and nullable `lastMessage` / `lastMessageAt`.
+- **Response** — `data.data` contains at most `limit` conversations, `data.hasMore` indicates whether older conversations remain, and `data.nextBefore` is the cursor for the next request. A conversation contains `matchId`, `matchRequestId`, `otherPlayerName`, `game`, `matchedOn`, `activityAt`, and nullable `lastMessage` / `lastMessageAt`. The optional string `otherPlayerAvatarId` identifies the other participant’s selected profile avatar. Display initials when this field is omitted.
 - Conversations are sorted by most recent activity. Refresh the first page to update recent activity and append older pages using the returned cursor.
 
 ```json
@@ -889,6 +889,7 @@ Messages are available only to the two participants in an active, confirmed oppo
       "matchId": "10000000-0000-4000-8000-000000000004",
       "matchRequestId": "10000000-0000-4000-8000-000000000002",
       "otherPlayerName": "Aarav",
+      "otherPlayerAvatarId": "football",
       "game": "Futsal",
       "matchedOn": "2026-12-12T09:00:00",
       "activityAt": "2026-12-12T09:10:00",

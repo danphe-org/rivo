@@ -10,6 +10,7 @@ public class MessageConversationDomain {
   private String matchId;
   private String matchRequestId;
   private String otherPlayerName;
+  private String otherPlayerAvatarId;
   private String game;
   private LocalDateTime matchedOn;
   private LocalDateTime activityAt;

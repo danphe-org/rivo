@@ -9,6 +9,8 @@
             SELECT m.id::text AS match_id,
                    m.match_request_id::text AS match_request_id,
                    CASE WHEN m.requester_id = #{actorId}::uuid THEN opponent.name ELSE requester.name END AS other_player_name,
+                   CASE WHEN m.requester_id = #{actorId}::uuid
+                        THEN opponent.avatar_id ELSE requester.avatar_id END AS other_player_avatar_id,
                    mr.game,
                    m.created_on AS matched_on,
                    COALESCE(latest.created_on, m.created_on) AS activity_at,
